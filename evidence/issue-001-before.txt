@@ -1,0 +1,53 @@
+
+======================================================================
+FAIL: test_initial_clearance_issue_001 (test_world.WorldTests) (seed=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_world.py", line 73, in test_initial_clearance_issue_001
+    self.assertGreaterEqual(closest[0],200**2,closest)
+AssertionError: 6976 not greater than or equal to 40000 : (6976, 'U94', 'U99')
+
+======================================================================
+FAIL: test_initial_clearance_issue_001 (test_world.WorldTests) (seed=1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_world.py", line 73, in test_initial_clearance_issue_001
+    self.assertGreaterEqual(closest[0],200**2,closest)
+AssertionError: 5354 not greater than or equal to 40000 : (5354, 'U07', 'U13')
+
+======================================================================
+FAIL: test_initial_clearance_issue_001 (test_world.WorldTests) (seed=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_world.py", line 73, in test_initial_clearance_issue_001
+    self.assertGreaterEqual(closest[0],200**2,closest)
+AssertionError: 9653 not greater than or equal to 40000 : (9653, 'U31', 'U66')
+
+======================================================================
+FAIL: test_initial_clearance_issue_001 (test_world.WorldTests) (seed=42)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_world.py", line 73, in test_initial_clearance_issue_001
+    self.assertGreaterEqual(closest[0],200**2,closest)
+AssertionError: 328 not greater than or equal to 40000 : (328, 'U07', 'U46')
+
+======================================================================
+FAIL: test_initial_clearance_issue_001 (test_world.WorldTests) (seed=2026)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_world.py", line 73, in test_initial_clearance_issue_001
+    self.assertGreaterEqual(closest[0],200**2,closest)
+AssertionError: 6525 not greater than or equal to 40000 : (6525, 'U15', 'U45')
+
+======================================================================
+FAIL: test_initial_clearance_issue_001 (test_world.WorldTests) (seed=4294967295)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./tests/test_world.py", line 73, in test_initial_clearance_issue_001
+    self.assertGreaterEqual(closest[0],200**2,closest)
+AssertionError: 15293 not greater than or equal to 40000 : (15293, 'U07', 'U51')
+
+----------------------------------------------------------------------
+Ran 1 test in 0.034s
+
+FAILED (failures=6)

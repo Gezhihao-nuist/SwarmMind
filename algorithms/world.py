@@ -98,9 +98,9 @@ def generate(config):
     def allowed(x, y):
         return all(abs(x-a) > r+55 or abs(y-b) > r+55 for _, a, b, _, r, _, _ in objects)
 
-    def place(rand, x, y, margin):
+    def place(rand, x, y, margin, peers=()):
         for _ in range(400):
-            if allowed(x, y):
+            if allowed(x, y) and all((x-a)**2+(y-b)**2 >= 200**2 for _, a, b, _ in peers):
                 return x, y
             x, y = margin+rand(side-2*margin), margin+rand(side-2*margin)
         raise ValueError("未找到可放置位置，请降低密度")
@@ -116,7 +116,7 @@ def generate(config):
         for i in range(cols):
             x = (i*1000+400+rand(201))*side//(cols*1000)
             y = (j*1000+400+rand(201))*side//(rows*1000)
-            x, y = place(rand, x, y, 300)
+            x, y = place(rand, x, y, 300, nodes[1:])
             nodes.append(["U%02d" % len(nodes), x, y, ground(x, y)+1800+rand(501)])
     rand = stream(config["seed"], 53)
     for i in range(config["users"]):

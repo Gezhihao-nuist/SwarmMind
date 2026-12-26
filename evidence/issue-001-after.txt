@@ -1,0 +1,6 @@
+test_initial_clearance_issue_001 (test_world.WorldTests) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.050s
+
+OK

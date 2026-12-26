@@ -51,9 +51,10 @@ globalThis.Swarm = {};
         objects.push([b?'bamboo':'tree',x,y,ground(x,y),b?13:30,b?680+code%970:360+code%650,code]);
       }
     }
-    function place(x,y,margin){
+    function place(x,y,margin,peers=[]){
       for(let i=0;i<400;i++){
-        if(objects.every(o=>Math.abs(x-o[1])>o[4]+55||Math.abs(y-o[2])>o[4]+55))return [x,y];
+        if(objects.every(o=>Math.abs(x-o[1])>o[4]+55||Math.abs(y-o[2])>o[4]+55) &&
+           peers.every(p=>(x-p[1])**2+(y-p[2])**2>=200**2))return [x,y];
         x=margin+r(side-2*margin);y=margin+r(side-2*margin);
       }
       throw Error('未找到可放置位置，请降低密度');
@@ -66,7 +67,7 @@ globalThis.Swarm = {};
     for(let j=0;j<rows;j++){
       const cols=floor((j+1)*c.drones/rows)-floor(j*c.drones/rows);
       for(let i=0;i<cols;i++){
-        const [x,y]=place(floor((i*1000+400+r(201))*side/(cols*1000)),floor((j*1000+400+r(201))*side/(rows*1000)),300);
+        const [x,y]=place(floor((i*1000+400+r(201))*side/(cols*1000)),floor((j*1000+400+r(201))*side/(rows*1000)),300,nodes.slice(1));
         nodes.push(['U'+String(nodes.length).padStart(2,'0'),x,y,ground(x,y)+1800+r(501)]);
       }
     }
