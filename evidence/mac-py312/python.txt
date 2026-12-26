@@ -1,0 +1,20 @@
+test_generation_and_validation (test_api.ApiTests.test_generation_and_validation) ... ok
+test_health (test_api.ApiTests.test_health) ... ok
+test_invalid_inputs (test_api.ApiTests.test_invalid_inputs) ... ok
+test_scope (test_api.ApiTests.test_scope) ... ok
+test_static_assets (test_api.ApiTests.test_static_assets) ... ok
+test_bounds_and_clearance (test_world.WorldTests.test_bounds_and_clearance) ... ok
+test_cm_surface (test_world.WorldTests.test_cm_surface) ... ok
+test_corrupt_scene_rejected (test_world.WorldTests.test_corrupt_scene_rejected) ... ok
+test_flat_empty (test_world.WorldTests.test_flat_empty) ... ok
+test_golden_scene (test_world.WorldTests.test_golden_scene) ... ok
+test_initial_clearance_issue_001 (test_world.WorldTests.test_initial_clearance_issue_001) ... ok
+test_local_observation (test_world.WorldTests.test_local_observation) ... ok
+test_no_accidental_resampling (test_world.WorldTests.test_no_accidental_resampling) ... ok
+test_parameter_limits (test_world.WorldTests.test_parameter_limits) ... ok
+test_reproducible (test_world.WorldTests.test_reproducible) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.499s
+
+OK

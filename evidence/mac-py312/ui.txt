@@ -1,0 +1,2 @@
+Software rendering: webgl2 is not supported
+PASS (simulated DOM): offline boot, CPU frame; 4 presets, seed 0, undo/redo, invalid input rollback; camera, zoom, picking, layer visibility; export handlers, import rejection and restore
