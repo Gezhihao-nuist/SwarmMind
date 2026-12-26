@@ -1,0 +1,99 @@
+"""Local development API and allowlisted static application. Never bind to a LAN."""
+import argparse
+import json
+import sys
+import webbrowser
+from pathlib import Path
+from wsgiref.simple_server import make_server
+from algorithms.world import DEFAULT, generate, SCHEMA
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = "0.1.0-rc.1"
+MAX_BODY = 2_000_000
+STATIC = {"/": ROOT/"启动.html"}
+STATIC.update({"/frontend/"+p.name: p for p in (ROOT/"frontend").iterdir()
+               if p.suffix in (".css", ".js", ".svg") and p.is_file() and not p.is_symlink()})
+MIME = {".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml"}
+
+
+def canonical(data):
+    return json.dumps(data, ensure_ascii=False, allow_nan=False, sort_keys=True,
+                      separators=(",", ":")).encode("utf-8")
+
+
+def verify(world):
+    if not isinstance(world, dict) or world.get("schema") != SCHEMA:
+        raise ValueError("不兼容的场景版本")
+    if canonical(world) != canonical(generate(world.get("config"))):
+        raise ValueError("场景与配置不一致")
+    return {"valid": True, "schema": SCHEMA}
+
+
+def app(env, start_response):
+    def send(code, data, mime="application/json"):
+        payload = data if isinstance(data, bytes) else canonical(data)
+        start_response(code, [("Content-Type", mime+"; charset=utf-8"),
+                              ("Content-Length", str(len(payload))),
+                              ("Cache-Control", "no-store"),
+                              ("X-Content-Type-Options", "nosniff"),
+                              ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")])
+        return [payload]
+    method, path = env["REQUEST_METHOD"], env["PATH_INFO"]
+    if env.get("HTTP_HOST", "").split(":")[0] not in ("localhost", "127.0.0.1"):
+        return send("400 Bad Request", {"error": "仅本机访问"})
+    if method == "GET":
+        if path == "/api/v1/health":
+            return send("200 OK", {"version": VERSION, "schema": SCHEMA})
+        if path in STATIC:
+            f = STATIC[path]
+            return send("200 OK", f.read_bytes(), MIME[f.suffix])
+    if path not in ("/api/v1/world", "/api/v1/verify"):
+        return send("404 Not Found", {"error": "未知路径"})
+    if method != "POST":
+        return send("405 Method Not Allowed", {"error": "只接受 POST"})
+    if env.get("CONTENT_TYPE", "").split(";")[0].strip() != "application/json":
+        return send("415 Unsupported Media Type", {"error": "需要 JSON"})
+    try:
+        size = int(env.get("CONTENT_LENGTH") or 0)
+        if not 0 < size <= MAX_BODY:
+            return send("413 Payload Too Large", {"error": "请求体大小无效"})
+        obj = json.loads(env["wsgi.input"].read(size).decode("utf-8"))
+        result = generate(obj) if path.endswith("/world") else verify(obj)
+        return send("200 OK", result)
+    except (ValueError, RecursionError, OverflowError):
+        return send("400 Bad Request", {"error": "配置、格式或场景内容不匹配"})
+
+
+def main():
+    parser = argparse.ArgumentParser(description="SwarmMind 环境服务")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--generate", action="store_true")
+    modes.add_argument("--verify", type=Path)
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--port", type=int, default=8848)
+    parser.add_argument("--open", action="store_true")
+    args = parser.parse_args()
+    if args.generate or args.verify:
+        if args.verify:
+            result = verify(json.loads(args.verify.read_text("utf-8")))
+        else:
+            result = generate(json.loads(args.config.read_text("utf-8")) if args.config else DEFAULT)
+        sys.stdout.buffer.write(canonical(result)+b"\n")
+        return
+    if args.config:
+        parser.error("--config 需要 --generate")
+    with make_server("127.0.0.1", args.port, app) as http:
+        url = f"http://127.0.0.1:{http.server_port}/"
+        print("SwarmMind", url, "Ctrl+C 停止", flush=True)
+        if args.open:
+            webbrowser.open(url)
+        http.serve_forever()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RecursionError) as exc:
+        sys.exit(f"启动或校验失败：{exc}。可双击 启动.html 进入离线模式。")
+    except KeyboardInterrupt:
+        pass
