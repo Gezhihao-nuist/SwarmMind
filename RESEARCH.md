@@ -1,0 +1,14 @@
+# 调研依据与复用清单
+
+核对时间 2026-12-26。区分项目说明、公开论文、官方接口说明与本地证据。W01 没有移植其他无人机项目源码、数据或图形素材。
+
+| 来源 | 决策与使用边界 |
+|---|---|
+| [应急管理部演习背景](https://www.mem.gov.cn/xw/yjglbgzdt/202105/t20210514_385153.shtml) | 提供应急通信应用动机，不能用大型空中平台覆盖数字为本仿真校准。 |
+| [Zhou 等 2022](https://doi.org/10.1126/scirobotics.abm5954) 和 [EGO-Planner-v2](https://github.com/ZJU-FAST-Lab/EGO-Planner-v2) | 借鉴复杂环境和协作研究动机，未复现其机器人实验。 |
+| [UAV Swarm Network Simulator 论文版](https://github.com/pabloramesc/uav-swarm-sim/releases/tag/thesis-2025) 与 [主分支](https://github.com/pabloramesc/uav-swarm-sim) | 论文提交版和持续维护的文档必须区分。参考仿真时钟与快照解耦。未来引入 EVSM 前记录版本、许可证及改动。 |
+| [Fan 等预印本](https://arxiv.org/abs/2603.16141) | 为集中训练、分布执行提供后续阅读线索，本版没有训练结果。 |
+| [Python WSGI](https://docs.python.org/3.12/library/wsgiref.html) | 用作本机开发和进程内验证，不能当作生产服务器。 |
+| [MDN WebGL2](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext)、[整数乘法](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/imul)、[Canvas 像素输出](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/putImageData) | 浏览器接口依据。实际双端兼容性需通过测试确认。 |
+
+运行时使用浏览器原生 API 和 Python 标准库，无第三方脚本下载。可选开发检查使用 Node、@napi-rs/canvas、Playwright 和 CI 运行器，不随发布包分发其二进制。第三方接入必须重新核验许可证、来源和版本。自有源码发布许可留待学生及学校确定。
