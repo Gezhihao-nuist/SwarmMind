@@ -1,4 +1,4 @@
-name: W01 acceptance
+name: W01 and W02 acceptance
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read

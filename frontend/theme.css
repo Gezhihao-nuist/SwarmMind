@@ -83,3 +83,32 @@ dialog::backdrop{background:#030910aa}#modalBody{line-height:1.85;color:#b0c6d5;
   h1{font-size:18px}#facts{max-width:210px}#caption{top:18px}
 }
 @media(max-width:430px){#upload i,#export i{display:none}#layers em,#layers i{display:none}.brand{gap:4px}#journal{padding:0 6px}}
+
+#transport{border-top:1px solid var(--border);background:#0e1b26;flex:none;padding:10px 18px 14px}
+.progress,.controls{display:flex;align-items:center;gap:8px}
+.progress{gap:16px;margin-bottom:9px;font-size:12px;color:#b7cbd8;white-space:nowrap;font-variant-numeric:tabular-nums}
+#time{min-width:67px;font-size:15px;color:var(--accent)}
+#timeline{flex:1;min-width:25px;margin:9px 0}
+#timeline:disabled{opacity:.55;cursor:default}
+#stops{color:#ffd186;border-left:1px solid var(--border);padding-left:16px}
+#policy{font-family:inherit;width:102px}#rate{width:60px}#run{min-width:85px}
+.controls button,.controls select{height:33px}
+.controls button{padding-inline:11px}
+#inspector{max-height:calc(100% - 90px);overflow:auto}
+#nodePos{line-height:1.6}
+[hidden]{display:none!important}
+@media(max-width:1110px){
+ .controls,.controls .right{gap:5px}.controls button{padding-inline:7px}.controls i{display:none}
+ #transport{padding:7px 10px 10px}#policy{width:90px}#run{min-width:68px}
+}
+@media(max-width:960px){
+ .controls{flex-wrap:wrap}.controls .right{justify-content:flex-end}
+ .progress{gap:9px}#time{min-width:56px}#stops{padding-left:9px}
+}
+@media(max-width:620px){
+ .controls .right{width:100%}.controls select{padding:0 4px}#rate{width:48px}
+ #stepNo{font-size:10px}#transport{padding:5px 8px 8px}
+ .controls button{font-size:12px;padding-inline:6px}#restart{margin-right:auto}
+ .progress{margin-bottom:4px}#layers{max-width:96%;overflow-x:auto}#layers button{flex:none}
+ #inspector{left:10px;padding:10px 12px}#nodePos{font-size:11px}
+}

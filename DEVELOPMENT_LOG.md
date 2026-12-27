@@ -23,3 +23,4 @@
 2. 对照 ROADMAP.md 整理 W02-01 至 05。沿用无外部依赖的浏览器和 Python 双实现，把整帧轨迹而非截图作为比对对象。
 3. W02-01/02/03　完成 Python 参考步进、观测、动作、扫掠检测、CLI 和 POST 接口。examples/patrol.json 初次 120 步出现 240 个 object、17 个 bounds 机步，受阻后爬升改为 112 和 17，加入近障减速爬升为 2 和 17。这里是开发中同例调参，不是独立测试集。重新连接本地工作区后执行 python3 -m unittest discover -s tests -p 'test_motion.py' -v，9 项通过，包括端点安全但中间不安全的反例。
 4. W02-04/05　离线 JavaScript 对齐 reference，新增 tests/motion.cjs 并接入 ops/verify.py。node tests/motion.cjs 通过 25 组共 30,898 条单机状态的全字段比对，含两策略、100 架、500 个用户以及 600 步上界（分组覆盖）。
+5. W02-04　播放、单步、时间轴、复算、导入导出、轨迹与感知圈接到三维画布。仅重画运动叠层，场景和镜头变化才重绘环境。node tests/ui.cjs 通过，覆盖篡改第 4 步、暂停、回放和归零。真实浏览器通过本机 HTTP 完成 44 步复算，记录见 evidence/W02/browser.md。CI 扩充下载与重载验证，未声称云端已运行。

@@ -31,7 +31,7 @@
     g.fillStyle='#163544';g.fillRect(-3,-3,6,6);g.fillStyle=color;g.fillRect(-2,-2,4,2);
     g.restore();
   }
-  function overlay(g,world,cam,layers,selected){
+  function overlay(g,world,cam,layers,selected,history){
     const {size,project:P,width,height,a}=cam,side=size*100,targets=[];
     const ground=(x,y)=>S.elevation(world.heights,side,x*100,y*100)/100;
     g.clearRect(0,0,width,height);
@@ -46,6 +46,31 @@
         g.strokeStyle=boundary?'#bdede09c':'#e7fff732';g.lineWidth=boundary?1.3:.8;g.stroke();
       }
     }
+    if(history&&layers.U){
+      const {frames,cursor}=history;
+      const project=s=>P(s[1]/100,s[2]/100,s[3]/100);
+      frames[cursor].forEach((s,i)=>{
+        const active=s[0]===selected;
+        if(layers.trails&&cursor){
+          g.beginPath();
+          for(let k=Math.max(0,cursor-(active?600:48));k<=cursor;k++){
+            const [x,y]=project(frames[k][i]);g.lineTo(x,y);
+          }
+          g.lineJoin='round';g.lineCap='round';
+          g.strokeStyle='#0429339e';g.lineWidth=active?5:3.8;g.stroke();
+          g.strokeStyle=active?'#ffdc7c':'#79ffe6da';g.lineWidth=active?2.8:1.7;g.stroke();
+        }
+        if(active){
+          g.save();g.setLineDash([5,5]);g.beginPath();
+          for(let k=0;k<=96;k++){
+            const t=TAU*k/96;
+            const [x,y]=P(s[1]/100+30*Math.cos(t),s[2]/100+30*Math.sin(t),s[3]/100);
+            g.lineTo(x,y);
+          }
+          g.closePath();g.fillStyle='#ffdc7c09';g.fill();g.lineWidth=1.3;g.strokeStyle='#ffda78bc';g.stroke();g.restore();
+        }
+      });
+    }
     const arr=world.nodes.map(n=>({n,p:P(n[1]/100,n[2]/100,n[3]/100)}));
     const priority=o=>o.n[0]===selected?4:({P:0,U:1,G:2})[o.n[0][0]];
     arr.sort((l,r)=>priority(l)-priority(r)||r.p[2]-l.p[2]);
@@ -54,7 +79,7 @@
       if(!layers[type])continue;
       const [x,y]=p;
       if(x<-25||x>width+25||y<-25||y>height+25)continue;
-      const color=active?'#ffda78':type==='G'?'#ffbd59':type==='U'?'#70ffe7':'#e5f9ff';
+      const color=n[7]?'#ff9657':active?'#ffda78':type==='G'?'#ffbd59':type==='U'?'#70ffe7':'#e5f9ff';
       const foot=P(X/100,Y/100,ground(X/100,Y/100));
       targets.push({id,x,y,n,radius:type==='P'?7:19});
       if(type==='P'){

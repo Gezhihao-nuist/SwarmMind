@@ -4,22 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>SwarmMind 群智 · 环境编辑器</title>
+  <title>SwarmMind 群智 · 集群仿真</title>
   <link rel="stylesheet" href="frontend/theme.css">
   <script defer src="frontend/world.js"></script>
   <script defer src="frontend/mesh.js"></script>
   <script defer src="frontend/renderer.js"></script>
   <script defer src="frontend/overlay.js"></script>
+  <script defer src="frontend/motion.js"></script>
+  <script defer src="frontend/playback.js"></script>
   <script defer src="frontend/app.js"></script>
 </head>
 <body>
 <header>
   <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M18 2 22 10 18 14 14 10ZM12 13 17 18 10 30 1 29ZM24 13 35 29 26 30 19 18Z" fill="#55e6c3"/><path d="m18 22 5 9-5 3-5-3z" fill="#ebfff9"/></svg><b>SwarmMind</b> <span>群智</span></div>
-  <i class="separator"></i><strong>环境编辑器</strong>
+  <i class="separator"></i><strong>集群仿真</strong>
   <div class="right">
     <span class="state" id="status" role="status">初始化</span>
     <button id="help" title="操作说明" aria-label="操作说明"><i data-icon="help"></i></button>
-    <button id="upload"><i data-icon="up"></i>导入<span>场景</span></button>
+    <button id="upload"><i data-icon="up"></i>导入<span> JSON</span></button>
     <input hidden type="file" accept=".json" id="file">
     <button id="export" class="primary"><i data-icon="down"></i>导出<span>场景</span></button>
   </div>
@@ -43,7 +45,7 @@
       <div class="row"><label for="users"><em class="user"></em>地面用户</label><div class="stepper"><button aria-label="减少用户" data-step="-10" data-key="users">−</button><input id="users" type="number" min="0" max="500"><button aria-label="增加用户" data-step="10" data-key="users">+</button></div></div>
       <div class="row"><span><em class="gw"></em>地面网关</span><span class="mono">1</span></div>
     </section>
-    <section class="note">参数更改后自动生成。导出的 JSON 文件含完整地形和节点坐标，可在另一台设备上复现。</section>
+    <section class="note">更改场景或策略会清空轨迹。请先导出轨迹 JSON，之后可在此导入回放。</section>
   </aside>
   <article>
     <div class="subbar">
@@ -59,7 +61,7 @@
     </div>
     <div id="view" tabindex="0" role="region" aria-label="三维场景，方向键旋转，按 0 复位">
       <canvas id="scene"></canvas><canvas id="marks"></canvas>
-      <div id="caption"><div class="eyebrow">WORLD <span id="idx">01</span> <span class="rule"></span> 初始部署</div><h1 id="name">竹林山谷</h1><div id="facts"></div></div>
+      <div id="caption"><div class="eyebrow">WORLD <span id="idx">01</span> <span class="rule"></span> <span id="phase">初始部署</span></div><h1 id="name">竹林山谷</h1><div id="facts"></div></div>
       <div id="compass"><div id="north"><b>N</b><svg viewBox="0 0 20 32" width="17" height="27" aria-hidden="true"><path d="M10 0 19 29 10 23 1 29Z" fill="#4fe4c1"/><path d="M10 0 10 23 1 29Z" fill="#d9fff6"/></svg></div></div>
       <div class="zoom"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button><button id="home" aria-label="复位视角" title="复位视角 (0)"><i data-icon="fit"></i></button></div>
       <div id="inspector" hidden><button id="closeInfo" aria-label="关闭详情">×</button><strong id="nodeId"></strong><div id="nodePos"></div></div>
@@ -69,11 +71,30 @@
         <button data-layer="G" aria-pressed="true"><em class="gw"></em>网关</button>
         <i class="separator"></i>
         <button data-layer="grid" aria-pressed="true"><i data-icon="grid"></i>网格</button>
+        <button data-layer="trails" aria-pressed="true">轨迹</button>
         <button data-layer="labels" aria-pressed="true"><i data-icon="tag"></i>编号</button>
       </div>
       <div id="toast" hidden role="status"></div>
     </div>
-    <footer><span id="mode">本地三维视图</span><span id="guide">拖动旋转　右键平移　滚轮缩放　点选节点查看坐标</span><span id="zoomVal">100%</span></footer>
+    <div id="transport" role="group" aria-label="仿真控制">
+      <div class="progress"><output id="time">0.0 s</output>
+        <input id="timeline" type="range" min="0" max="1" value="0" aria-label="回看已计算的轨迹">
+        <span id="stepNo"></span><span id="stops" title="从第 0 步到当前，因保护而停步的累计架次"></span>
+      </div>
+      <div class="controls">
+        <button id="run" class="primary">▶　运行</button>
+        <button id="single" title="前进 0.5 秒">单步</button>
+        <button id="restart" title="清除轨迹并返回初始位置"><i data-icon="reset"></i>归零</button>
+        <select id="policy" aria-label="运动策略，切换将重置轨迹"><option value="patrol">局部巡航</option><option value="hover">定点悬停</option></select>
+        <select id="rate" aria-label="播放速度"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select>
+        <div class="right">
+          <button id="compare" hidden>后端复算</button>
+          <button id="trace" title="保存全部轨迹，可从顶部导入回放"><i data-icon="down"></i>轨迹 JSON</button>
+          <button id="csv" title="导出逐机、逐步坐标及速度">CSV</button>
+        </div>
+      </div>
+    </div>
+    <footer><span id="mode">本地三维视图</span><span id="guide">每步 0.5 s　·　点选无人机查看速度与邻机　·　未模拟无线链路</span><span id="zoomVal">100%</span></footer>
   </article>
 </main>
 <dialog id="modal"><div class="heading"><h2 id="modalTitle"></h2><form method="dialog"><button aria-label="关闭">×</button></form></div><div id="modalBody"></div><button id="exportLog">导出操作记录</button></dialog>

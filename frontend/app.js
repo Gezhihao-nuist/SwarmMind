@@ -22,10 +22,12 @@
  });
  const root=document.querySelector('main'),view=$('view'),marks=$('marks');
  const presets={bamboo:[12,64],plain:[2,24],city:[2,75],hills:[29,53]};
- const layers={U:true,P:true,G:true,grid:true,labels:true};
+ const layers={U:true,P:true,G:true,grid:true,labels:true,trails:true};
  const online=location.protocol==='http:'||location.protocol==='https:';
  let world,mesh,selected='',camera=S.defaultView(),targets=[],gpu=null,scene=$('scene');
  let scheduled=0,changes=[],index=-1,version=0,notification,scrollTimer;
+ const player=S.playback({schedule,record,notify,save,json,online});
+ let rendered='';
  const records=[],tickets=new Map();
  if(innerWidth<=750)root.classList.add('hide');
  function notify(msg){
@@ -40,7 +42,7 @@
  }
  function fallback(){
    const replacement=document.createElement('canvas');replacement.id='scene';
-   scene.replaceWith(replacement);scene=replacement;gpu=null;
+   scene.replaceWith(replacement);scene=replacement;gpu=null;rendered='';
  }
  try{
    gpu=S.gpu(scene);
@@ -59,27 +61,32 @@
    };
    resize(scene,scale);resize(marks,dpr);
    const cam=S.camera(world,width,height,camera);
-   if(gpu)gpu(mesh,cam);
-   else S.software(scene.getContext('2d'),mesh,S.camera(world,scene.width,scene.height,camera));
+   const key=JSON.stringify([version,scene.width,scene.height,width,height,camera]);
+   if(rendered!==key){
+     if(gpu)gpu(mesh,cam);
+     else S.software(scene.getContext('2d'),mesh,S.camera(world,scene.width,scene.height,camera));
+     rendered=key;
+   }
    const ctx=marks.getContext('2d');ctx.setTransform(marks.width/width,0,0,marks.height/height,0,0);
-   targets=S.overlay(ctx,world,cam,layers,selected);
+   targets=S.overlay(ctx,player.scene(),cam,layers,selected,player.history());
+   if(selected)inspect(selected,false);
    $('mode').textContent=(gpu?'WebGL 2':'软件渲染')+'　'+(mesh.length/18).toLocaleString('en')+' 三角面';
    $('zoomVal').textContent=Math.round(camera.zoom*100)+'%';
    $('north').style.transform='rotate('+Math.atan2(cam.s,cam.c*cam.a)+'rad)';
    $('orbit').setAttribute('aria-pressed',!camera.top);$('top').setAttribute('aria-pressed',camera.top);
  }
  function schedule(){if(!scheduled)scheduled=requestAnimationFrame(draw);}
- function inspect(id){
-   const p=world.nodes.find(n=>n[0]===id);
+ function inspect(id,redraw=true){
+   const p=player.scene().nodes.find(n=>n[0]===id);
    selected=p?id:'';
    $('inspector').hidden=!p;
    if(p){
      $('nodeId').textContent=({U:'无人机',P:'用户',G:'网关'})[id[0]]+'　'+id;
      const h=S.elevation(world.heights,world.config.size*100,p[1],p[2]);
      $('nodePos').textContent=['东 X','北 Y','高 Z','离地'].map((name,i)=>
-       name+'  '+(((i===3?p[3]-h:p[i+1])/100).toFixed(2)).padStart(6)+' m').join('\n');
+       name+'  '+(((i===3?p[3]-h:p[i+1])/100).toFixed(2)).padStart(6)+' m').join('\n')+player.info(id);
    }
-   schedule();
+   if(redraw)schedule();
  }
  function displaySlider(key){
    const el=$(key);$(key+'Out').textContent=el.value+(key==='density'?'%':' m');
@@ -108,7 +115,7 @@
      try{
        const checked=S.decode(text);
        if(Object.keys(local.config).some(k=>local.config[k]!==checked.config[k]))throw Error('配置不同');
-       world=JSON.parse(text);status('后端已核对');record('后端一致');
+       status('后端已核对');record('后端一致');
      }catch{
        status('比对失败',true);notify('数据不一致，已保留本地版本');record('后端不一致');
      }
@@ -116,10 +123,10 @@
      if(serial===version){status('本地副本',true);record('服务不可用');notify('服务未连接，继续使用本地副本');}
    }finally{clearTimeout(timer);tickets.delete(serial);}
  }
- function commit(c,event,append=true){
+ function commit(c,event,append=true,restored=null){
    try{
      const next=S.generate(c),newMesh=S.mesh(next);
-     world=next;mesh=newMesh;
+     world=next;mesh=newMesh;player.load(world,restored);
    }catch(err){notify(err.message);if(world)sync();return;}
    if(append){
      changes=changes.slice(0,index+1);changes.push({...c});index++;
@@ -228,8 +235,16 @@
  $('file').onchange=async e=>{
    const f=e.target.files[0];e.target.value='';if(!f)return;
    try{
-     if(f.size>2000000)throw Error('文件不得超过 2 MB');
-     const loaded=S.decode(await f.text());camera=S.defaultView();commit(loaded.config,'导入场景');notify('已校验并导入场景');
+     if(f.size>5000000)throw Error('文件不得超过 5 MB');
+     const serial=version,text=await f.text(),data=JSON.parse(text);
+     if(data?.schema==='swarmmind.trace/1'){
+       notify('正在逐帧复算轨迹…');
+       const restored=await S.restoreTrace(data);
+       if(serial!==version)throw Error('场景已改变，请重新导入');
+       camera=S.defaultView();commit(data.config,'导入轨迹',true,restored);
+       notify('已核对 '+data.steps+' 步，按运行回放');return;
+     }
+     const loaded=S.decode(text);camera=S.defaultView();commit(loaded.config,'导入场景');notify('已校验并导入场景');
    }catch(err){record('导入失败');notify(err instanceof SyntaxError?'JSON 文件无效':err.message);}
  };
  $('shot').onclick=()=>{
@@ -247,8 +262,8 @@
  $('journal').onclick=()=>modal('本次会话 · '+records.length+' 条',
    '仅保存于本页，关闭前可导出。以下为最近 12 条。\n\n'+records.slice(-12).reverse().map(t=>
      new Date(t.at).toLocaleTimeString()+'　'+t.event+'　'+S.names[t.config.kind]+' #'+t.config.seed).join('\n'),true);
- $('exportLog').onclick=()=>json({schema:'swarmmind.session/1',version:'0.1.0-rc.1',records},prefix()+'-log');
- $('help').onclick=()=>modal('环境编辑器　0.1.0-rc.1',
-   '左键拖动旋转，右键或 Shift 拖动平移，滚轮缩放。方向键旋转，0 复位。点击节点可查看坐标。\n\n西南角为原点，向东为 X，向北为 Y，向上为 Z。图标为放大符号，虚线表示垂直投影。网格间距是边长的 1/12。密度为候选点保留百分比，起伏为高度上限。超过 20 架时点选查看编号。\n\n本版只提供初始场景，未运行飞行或无线通信仿真。交换场景请使用 JSON，操作记录另行导出。');
+ $('exportLog').onclick=()=>json({schema:'swarmmind.session/1',version:'0.2.0-rc.1',records},prefix()+'-log');
+ $('help').onclick=()=>modal('集群仿真　0.2.0-rc.1',
+   '左键拖动旋转，右键或 Shift 拖动平移，滚轮缩放。方向键旋转，0 复位。点击节点可查看坐标。\n\n西南角为原点，向东为 X，向北为 Y，向上为 Z。图标为放大符号，虚线表示垂直投影。网格间距是边长的 1/12。密度为候选点保留百分比，起伏为高度上限。超过 20 架时点选查看编号。\n\n局部巡航跟踪每机独立的方形参考路径，定点悬停用作对照。每步 0.5 秒，上限 600 步。拖动时间轴回看，归零清除本次轨迹。金色虚线圈表示选中无人机在同高度处的 30 m 感知范围，邻机按三维距离统计。橙色机标表示保护停步。未模拟通信。\n\n导出场景只保存初态。轨迹 JSON 包含全部已生成的帧，可以重新导入。CSV 供分析使用。更换策略、场景、撤销或重做会清空本轮轨迹。');
  commit(S.defaults,'启动');new ResizeObserver(schedule).observe(view);
 })(globalThis.Swarm);
