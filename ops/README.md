@@ -9,7 +9,7 @@
 - 右上显示“离线模式”时使用本地生成器。显示“后端已核对”代表这次配置已收到 Python 返回并逐项一致。“本地副本”或“比对失败”需导出 JSON，执行 --verify，保留配置和日志，暂停把该次结果作为研究数据。
 - 画布空白先核对 frontend 目录完整、JS 已启用，按 0 复位。WebGL 2 初始化失败自动切换 CPU，性能较低。若拖动慢可先减少密度。截图只包含场景和标记。
 - 服务报错时先运行 python3 -m backend.app --verify examples/bamboo-2026.json。若端口权限受限可继续离线；不把进程内检查算作监听通过。
-- 还原代码可执行 `git worktree add --detach ../SwarmMind-restore v0.1.0-rc.1` 到新的空闲路径。保留原目录和未提交工作。ZIP 用户重新解压到新目录，核对 SHA256SUMS。
+- 还原代码可执行 `git worktree add --detach ../SwarmMind-restore v0.2.0-rc.1` 到新的空闲路径。保留原目录和未提交工作。ZIP 用户重新解压到新目录，核对 SHA256SUMS。
 - 服务升级前导出 JSON 和记录，保留旧版本，按验收表重建基准场景再切换。不兼容版本必须升级 schema 并提供迁移说明，不能静默变更输入。
 
 ## 测试及发布
@@ -17,7 +17,7 @@
 1. `python3 ops/verify.py` 运行基础检查，输出到 runs 的 UTC 时间目录；Node 不在 PATH 会标注 SKIP。完整数值测试用 Node 22 或 24 和 `python3 ops/verify.py --require-node`。
 2. 可选界面逻辑检查需要可解析的 @napi-rs/canvas 0.1.100，使用 --ui。可在独立开发环境运行 `npm install --no-save --no-package-lock @napi-rs/canvas@0.1.100 playwright@1.56.1`，随后 `npx --no-install playwright install chromium`。无需将 node_modules 随软件交付。
 3. `node ops/render.cjs runs/images` 生成四幅离屏图。实际 HTTP 浏览器检查运行 `python3 ops/browser.py`，仅在本机随机端口临时启动，用完关闭。真实端口不可用会失败并给出 BLOCKED，不替代双机签收。
-4. 按 docs/ACCEPTANCE.md 复核。CI 在仓库配置了 macOS 和 Windows 作业，只有在用户自行决定接入 GitHub 等运行环境后才会执行。未推送仓库，无云端运行记录。
+4. 按 docs/ACCEPTANCE.md 复核。CI 在仓库配置了 macOS 和 Windows 作业，只有在用户自行决定接入 GitHub 等运行环境后才会执行。远端执行结果以 Actions 作业日志为准。
 5. 发布前查看 git status、git log、测试报告、已知问题。发布候选可带明确未验项；正式版要求双机实测、场景互换和图像检查均通过。构建物从干净的 Git 提交产生。每次追加日志，不覆盖先前的实验结果。
 
 ## W02 私有同步
@@ -29,4 +29,4 @@
     gh auth login --hostname github.com --web --git-protocol https --scopes workflow
     python3 ops/sync_github.py
 
-Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送三个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。若提示未安装 gh，可用 GitHub 官方客户端登录后配置，脚本本身需要 gh。
+Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送三个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。
