@@ -1,0 +1,34 @@
+test_generation_and_validation (test_api.ApiTests.test_generation_and_validation) ... ok
+test_health (test_api.ApiTests.test_health) ... ok
+test_invalid_inputs (test_api.ApiTests.test_invalid_inputs) ... ok
+test_scope (test_api.ApiTests.test_scope) ... ok
+test_static_assets (test_api.ApiTests.test_static_assets) ... ok
+test_cascade_and_permutation (test_motion.MotionTests.test_cascade_and_permutation) ... ok
+test_continuous_peer_minimum (test_motion.MotionTests.test_continuous_peer_minimum) ... ok
+test_edge_braking (test_motion.MotionTests.test_edge_braking) ... ok
+test_hover_repeat_and_cap (test_motion.MotionTests.test_hover_repeat_and_cap) ... ok
+test_isolated_local_snapshot (test_motion.MotionTests.test_isolated_local_snapshot) ... ok
+test_ridge_between_endpoints (test_motion.MotionTests.test_ridge_between_endpoints) ... ok
+test_simulate_endpoint (test_motion.MotionTests.test_simulate_endpoint) ... ok
+test_swept_object_and_boundary (test_motion.MotionTests.test_swept_object_and_boundary) ... ok
+test_sync_and_reset (test_motion.MotionTests.test_sync_and_reset) ... ok
+test_trajectory_limits (test_motion.MotionTests.test_trajectory_limits) ... ok
+test_local_atomic_round_trip (test_publish.GuardTests.test_local_atomic_round_trip) ... ok
+test_only_create_after_not_found (test_publish.GuardTests.test_only_create_after_not_found) ... ok
+test_repository_visibility (test_publish.GuardTests.test_repository_visibility) ... ok
+test_unexpected_identity (test_publish.GuardTests.test_unexpected_identity) ... ok
+test_bounds_and_clearance (test_world.WorldTests.test_bounds_and_clearance) ... ok
+test_cm_surface (test_world.WorldTests.test_cm_surface) ... ok
+test_corrupt_scene_rejected (test_world.WorldTests.test_corrupt_scene_rejected) ... ok
+test_flat_empty (test_world.WorldTests.test_flat_empty) ... ok
+test_golden_scene (test_world.WorldTests.test_golden_scene) ... ok
+test_initial_clearance_issue_001 (test_world.WorldTests.test_initial_clearance_issue_001) ... ok
+test_local_observation (test_world.WorldTests.test_local_observation) ... ok
+test_no_accidental_resampling (test_world.WorldTests.test_no_accidental_resampling) ... ok
+test_parameter_limits (test_world.WorldTests.test_parameter_limits) ... ok
+test_reproducible (test_world.WorldTests.test_reproducible) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 1.607s
+
+OK

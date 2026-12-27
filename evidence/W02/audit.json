@@ -14,8 +14,7 @@
       "mode": "patrol"
     },
     "holds": {
-      "object": 2,
-      "bounds": 17
+      "object": 2
     },
     "min_cm": 724.867574,
     "nearest_pair_and_end_tick": [
@@ -23,7 +22,7 @@
       "U10",
       39
     ],
-    "trace_sha256": "b96b33b4d695b99da979dd14c1ebb72a52f84e549f491376c9c1354e59d1f6b2"
+    "trace_sha256": "6e64c0012651af615001e5067d2356c810693c4d5473a8b8f13353b285bb12e0"
   },
   {
     "spec": {
@@ -63,8 +62,7 @@
       "mode": "patrol"
     },
     "holds": {
-      "peer": 302,
-      "bounds": 993,
+      "peer": 406,
       "terrain": 29
     },
     "min_cm": 200.11781,
@@ -73,7 +71,7 @@
       "U64",
       114
     ],
-    "trace_sha256": "d30a993d2255dfefdd6531ba9578fb39e6a387ff1cf08881c97db96f81f54bc0"
+    "trace_sha256": "468ae32675db4828c72cc797835fc9a7d40005397d7f74158d06c994cb6c70b1"
   },
   {
     "spec": {
@@ -90,8 +88,7 @@
       "mode": "patrol"
     },
     "holds": {
-      "peer": 236,
-      "bounds": 501,
+      "peer": 317,
       "object": 10
     },
     "min_cm": 201.156655,
@@ -100,7 +97,7 @@
       "U46",
       16
     ],
-    "trace_sha256": "4364640bd5de673a89cd78cd2d41948db6bd41ec02bdb043b27b23240f9a97cb"
+    "trace_sha256": "2e60cc92160cfc4caf10fc55679bbfbca12cf52827e753eb52f852762d2fa10a"
   },
   {
     "spec": {
@@ -117,17 +114,16 @@
       "mode": "patrol"
     },
     "holds": {
-      "bounds": 1312,
-      "peer": 140,
+      "peer": 120,
       "terrain": 51
     },
-    "min_cm": 200.981824,
+    "min_cm": 201.821191,
     "nearest_pair_and_end_tick": [
       "U17",
       "U36",
-      71
+      86
     ],
-    "trace_sha256": "0f4cd66ea01060998389a3dc64ddbae32800dce1979efb92949142065cd324a7"
+    "trace_sha256": "3c460809189dc65b465cc7f416fff00381ea240b0f5ea86eb8f741a9401ec808"
   },
   {
     "spec": {
@@ -144,10 +140,8 @@
       "mode": "patrol"
     },
     "holds": {
-      "peer": 301,
-      "bounds": 1296,
-      "object": 1,
-      "terrain": 2
+      "peer": 340,
+      "terrain": 9
     },
     "min_cm": 200.005,
     "nearest_pair_and_end_tick": [
@@ -155,6 +149,6 @@
       "U96",
       29
     ],
-    "trace_sha256": "c4f9fff2c5cefb729f453a741a0871c03b5398e9c7c83c42646ca23b67986020"
+    "trace_sha256": "9cc5c68a50eb52ea102ec56c0754da5afe3877281e960c4e21accf8b9e415d5d"
   }
 ]
