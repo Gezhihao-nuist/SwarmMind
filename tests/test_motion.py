@@ -88,6 +88,17 @@ class MotionTests(unittest.TestCase):
                     for j,b in enumerate(old[:i]):
                         self.assertFalse(collide(a,new[i][4:7],b,new[j][4:7]))
 
+    def test_edge_braking(self):
+        self.world["nodes"][1][1:]=[1200,600,2000]
+        self.world["nodes"][2][1:]=[9000,9000,2000]
+        sim=Simulation(self.world)
+        for _ in range(100):
+            obs=sense(self.world,sim.frames[-1],0,0)
+            self.assertTrue(all(0<=d<=500 for d in obs.edges))
+            drone=sim.step()[0]
+            self.assertNotEqual(drone[7],"bounds")
+            self.assertGreaterEqual(min(drone[1:3]),100)
+
     def test_hover_repeat_and_cap(self):
         spec = dict(config=DEFAULT,steps=20,mode="hover")
         frames = simulate(spec)["frames"]

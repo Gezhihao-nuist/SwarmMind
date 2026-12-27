@@ -19,7 +19,9 @@
       if(dx*dx+dy*dy+dz*dz<=800**2)obstacles.push(Object.freeze([dx,dy,dz]));
     }
     const altitude=z-S.elevation(world.heights,world.config.size*100,x,y);
-    return Object.freeze({tick,own:Object.freeze([...own]),home:Object.freeze(world.nodes[index+1].slice(1)),
+    const side=world.config.size*100;
+    const edges=Object.freeze([x,side-x,y,side-y].map(d=>min(500,d)));
+    return Object.freeze({tick,edges,own:Object.freeze([...own]),home:Object.freeze(world.nodes[index+1].slice(1)),
       altitude,contacts:Object.freeze(contacts),obstacles:Object.freeze(obstacles)});
   }
   function patrol(obs){
@@ -38,7 +40,9 @@
       if(u*u+v*v+w*w<250**2&&w>-100)return [0,0,40];
       if(u*u+v*v+w*w<450**2){vx-=floor(u/3);vy-=floor(v/3);vz=40;}
     }
-    return obs.own[7]==='object'?[0,0,40]:[vx,vy,vz];
+    if(obs.own[7]==='object')return [0,0,40];
+    const [west,east,south,north]=obs.edges.map(d=>max(0,floor((d-100)/4)));
+    return [max(-west,min(vx,east))||0,max(-south,min(vy,north))||0,vz];
   }
   function collide(a,va,b,vb){
     const x=a[1]-b[1],y=a[2]-b[2],z=a[3]-b[3];

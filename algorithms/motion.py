@@ -15,6 +15,7 @@ class Local:
     own: tuple             # id, x, y, z, vx, vy, vz, last intervention
     home: tuple
     altitude: int
+    edges: tuple           # west, east, south, north distances clipped at 5 m
     contacts: tuple        # id and relative offsets
     obstacles: tuple       # offset to nearest point on each detected box
 
@@ -39,8 +40,9 @@ def sense(world, states, index, tick):
         if dx*dx + dy*dy + dz*dz <= 800**2:
             boxes.append((dx, dy, dz))
     side = world["config"]["size"]*100
+    edges = tuple(min(500, d) for d in (x, side-x, y, side-y))
     return Local(tick, tuple(own), tuple(world["nodes"][index+1][1:]),
-                 z-elevation(world["heights"], side, x, y), tuple(contacts), tuple(boxes))
+                 z-elevation(world["heights"], side, x, y), edges, tuple(contacts), tuple(boxes))
 
 
 def patrol(obs):
@@ -67,7 +69,9 @@ def patrol(obs):
             vz = 40
     if obs.own[-1] == "object":
         return 0, 0, 40
-    return vx, vy, vz
+    # Slow down before a map edge without disclosing the whole environment.
+    west, east, south, north = (max(0, (d-100)//4) for d in obs.edges)
+    return max(-west, min(vx, east)), max(-south, min(vy, north)), vz
 
 
 def collide(a, va, b, vb):
