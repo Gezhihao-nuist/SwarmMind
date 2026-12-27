@@ -45,6 +45,7 @@ def main():
     if shutil.which('node'):
         status['node']=subprocess.check_output(['node','-v'],text=True).strip()
         run('cross',['node','tests/cross.cjs'])
+        run('motion',['node','tests/motion.cjs'])
         if args.ui:
             run('ui',['node','tests/ui.cjs'])
     else:
