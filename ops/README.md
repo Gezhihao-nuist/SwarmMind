@@ -19,3 +19,14 @@
 3. `node ops/render.cjs runs/images` 生成四幅离屏图。实际 HTTP 浏览器检查运行 `python3 ops/browser.py`，仅在本机随机端口临时启动，用完关闭。真实端口不可用会失败并给出 BLOCKED，不替代双机签收。
 4. 按 docs/ACCEPTANCE.md 复核。CI 在仓库配置了 macOS 和 Windows 作业，只有在用户自行决定接入 GitHub 等运行环境后才会执行。未推送仓库，无云端运行记录。
 5. 发布前查看 git status、git log、测试报告、已知问题。发布候选可带明确未验项；正式版要求双机实测、场景互换和图像检查均通过。构建物从干净的 Git 提交产生。每次追加日志，不覆盖先前的实验结果。
+
+## W02 私有同步
+
+目标为 GitHub 个人账号 Gezhihao-nuist 名下的 SwarmMind。原始 main、两个发布标签和项目作者标识一起保留。无需向任何人发出邀请。该命令不会改动仓库成员、改写历史、将代码公开或读取令牌内容。首次推送包含 .github/workflows/check.yml，可能触发两平台 CI。私有仓库的 Actions 运行按账号设置计量。
+
+需要包含 .git 的完整项目、Git 和官方 GitHub CLI（https://cli.github.com/）。在本机使用本人账号进行浏览器授权，已授权且有 workflow 写权限可跳过登录命令。不要把口令、验证码或令牌贴入聊天或项目。
+
+    gh auth login --hostname github.com --web --git-protocol https --scopes workflow
+    python3 ops/sync_github.py
+
+Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送三个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。若提示未安装 gh，可用 GitHub 官方客户端登录后配置，脚本本身需要 gh。
