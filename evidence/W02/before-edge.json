@@ -1,0 +1,160 @@
+[
+  {
+    "spec": {
+      "config": {
+        "kind": "city",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 120,
+      "mode": "patrol"
+    },
+    "holds": {
+      "object": 2,
+      "bounds": 17
+    },
+    "min_cm": 724.867574,
+    "nearest_pair_and_end_tick": [
+      "U09",
+      "U10",
+      39
+    ],
+    "trace_sha256": "b96b33b4d695b99da979dd14c1ebb72a52f84e549f491376c9c1354e59d1f6b2"
+  },
+  {
+    "spec": {
+      "config": {
+        "kind": "city",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 120,
+      "mode": "hover"
+    },
+    "holds": {},
+    "min_cm": 2465.162672,
+    "nearest_pair_and_end_tick": [
+      "U03",
+      "U08",
+      1
+    ],
+    "trace_sha256": "989f29610949e73d4a8f0847480fe2e02bb76eef7705a4473337d4e1de163c54"
+  },
+  {
+    "spec": {
+      "config": {
+        "kind": "bamboo",
+        "seed": 42,
+        "size": 120,
+        "relief": 30,
+        "density": 100,
+        "drones": 100,
+        "users": 500
+      },
+      "steps": 120,
+      "mode": "patrol"
+    },
+    "holds": {
+      "peer": 302,
+      "bounds": 993,
+      "terrain": 29
+    },
+    "min_cm": 200.11781,
+    "nearest_pair_and_end_tick": [
+      "U45",
+      "U64",
+      114
+    ],
+    "trace_sha256": "d30a993d2255dfefdd6531ba9578fb39e6a387ff1cf08881c97db96f81f54bc0"
+  },
+  {
+    "spec": {
+      "config": {
+        "kind": "city",
+        "seed": 42,
+        "size": 120,
+        "relief": 30,
+        "density": 100,
+        "drones": 100,
+        "users": 500
+      },
+      "steps": 120,
+      "mode": "patrol"
+    },
+    "holds": {
+      "peer": 236,
+      "bounds": 501,
+      "object": 10
+    },
+    "min_cm": 201.156655,
+    "nearest_pair_and_end_tick": [
+      "U11",
+      "U46",
+      16
+    ],
+    "trace_sha256": "4364640bd5de673a89cd78cd2d41948db6bd41ec02bdb043b27b23240f9a97cb"
+  },
+  {
+    "spec": {
+      "config": {
+        "kind": "plain",
+        "seed": 42,
+        "size": 120,
+        "relief": 30,
+        "density": 100,
+        "drones": 100,
+        "users": 500
+      },
+      "steps": 120,
+      "mode": "patrol"
+    },
+    "holds": {
+      "bounds": 1312,
+      "peer": 140,
+      "terrain": 51
+    },
+    "min_cm": 200.981824,
+    "nearest_pair_and_end_tick": [
+      "U17",
+      "U36",
+      71
+    ],
+    "trace_sha256": "0f4cd66ea01060998389a3dc64ddbae32800dce1979efb92949142065cd324a7"
+  },
+  {
+    "spec": {
+      "config": {
+        "kind": "hills",
+        "seed": 42,
+        "size": 120,
+        "relief": 30,
+        "density": 100,
+        "drones": 100,
+        "users": 500
+      },
+      "steps": 120,
+      "mode": "patrol"
+    },
+    "holds": {
+      "peer": 301,
+      "bounds": 1296,
+      "object": 1,
+      "terrain": 2
+    },
+    "min_cm": 200.005,
+    "nearest_pair_and_end_tick": [
+      "U77",
+      "U96",
+      29
+    ],
+    "trace_sha256": "c4f9fff2c5cefb729f453a741a0871c03b5398e9c7c83c42646ca23b67986020"
+  }
+]

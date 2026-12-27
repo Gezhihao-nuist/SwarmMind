@@ -1,0 +1,5 @@
+bamboo 142182 triangles; 24268 visible pixels at 320x240
+plain 53244 triangles; 22903 visible pixels at 320x240
+city 49170 triangles; 25529 visible pixels at 320x240
+hills 64320 triangles; 23254 visible pixels at 320x240
+PASS: 64 Python/JS pairs, validation, camera, geometry and depth rendering
