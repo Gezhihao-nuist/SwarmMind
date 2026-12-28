@@ -116,6 +116,14 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
    await p.goto(new URL(replay,p.url()).href);
    await p.getByText('已完成三组对照',{exact:true}).waitFor();
    assert.equal(await p.locator('#dTick').textContent(),'12 / 12 步');
+   await p.goto('http://127.0.0.1:'+port+'/demo.html');
+   await p.getByText('中继故障',{exact:true}).click();
+   await p.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('0 / 60有效服务'));
+   await p.getByText('城市反例',{exact:true}).click();
+   await p.waitForFunction(()=>document.querySelector('#scenario').textContent.includes('701'));
+   await p.getByText('再次失联',{exact:true}).click();
+   await p.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('23 / 29'));
+   await p.screenshot({path:'runs/defense.png'});
    assert.deepEqual(errors,[]);console.log('HTTP browser smoke PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

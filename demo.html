@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>答辩演示 | 无人机集群应急通信</title>
+<link rel="stylesheet" href="frontend/demo.css">
+<script defer src="frontend/world.js"></script><script defer src="frontend/motion.js"></script>
+<script defer src="frontend/radio.js"></script><script defer src="frontend/network.js"></script>
+<script defer src="frontend/deploy.js"></script><script defer src="frontend/batch.js"></script>
+<script defer src="frontend/demo.js"></script>
+</head>
+<body>
+<header><a id="home" href="启动.html">SwarmMind</a><h1>应急通信网络自适应部署</h1>
+<a href="lab.html">96 组验证 ↗</a><button id="full">全屏</button></header>
+<main>
+  <div id="left">
+    <div id="caption"><strong id="scenario">正在计算</strong><span id="stamp"></span></div>
+    <div id="box"><canvas id="map" aria-label="通信覆盖和回传拓扑"></canvas></div>
+    <div id="controls"><button id="play">播放</button><input type="range" min="0" max="120" step="1" id="time" aria-label="回放步号"><button id="jump">定位故障</button></div>
+  </div>
+  <section>
+    <div class="sub">答辩演示　/　选择场景与观察时刻</div>
+    <nav id="cases"></nav>
+    <h2 id="heading"></h2><p id="story"></p>
+    <div id="metrics"></div>
+    <div class="sub">同一时刻切换策略</div>
+    <div id="choices"></div>
+    <p id="note">基于合成场景。协同策略的信标门限比业务低 6 dB。确认恢复要求原用户留存连续 3 帧达到九成。</p>
+    <a id="detail" target="_blank" rel="noopener">打开完整对照和导出工具 ↗</a>
+  </section>
+</main>
+</body></html>

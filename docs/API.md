@@ -75,3 +75,9 @@ state 可取 recovered、not_recovered、no_drop、no_baseline、no_fault。仅 
 POST /api/v1/batch 和 python3 -m backend.app --batch examples/batch.json 接受严格五键。kinds、seeds、faults 是非空、无重复的数组，取四个既有环境、无符号 32 位整数和 U01 至 U10。组合最多 96 个，fault_step 和 steps 取 1 至 600 的整数，前者不超过后者，组合数乘 steps 不超过 11520。环境参数固定见 ADR-05，顺序为环境、种子、故障机、策略。CLI 可输入完整报告核对。HTTP 用配置重算。
 
 报告含 schema、model、step_ms、request、rows、summary。model 标识冻结的数值算法版本。rows 每项为 kind、seed、fault、policy、W04 汇总字段及 early_pct（事件到 10 秒内或末步的平均覆盖，取较短窗口）。policy 依次为 fixed、greedy、cooperative、pilot0、pilot3、unguarded、delay1、loss20。summary 为各项均值、计数和相对贪心配对差。统计只对相同试验计划内的行计算。JSON 可交换复核，CSV 每策略场景一行，空值无数字含义。
+
+## W06　接口冻结
+
+0.6.0-rc.1 保留既有五类数据协议，批次模型固定 W05.1。GET /、/lab.html、/demo.html 分别打开工作台、配对实验和演示，离线对应启动.html、lab.html、demo.html。三者共用 frontend 资源。服务模式只提供列入静态表的页面与前端依赖，未开放文档、测试和证据目录。输入端点和返回字段沿用前述契约。
+
+工作台可使用查询参数 trial=city,601,U02,10,120 定位单例。依次传入环境、种子、故障编号、事件步与末步，按批次预设重建三个主策略。五个额外对照保留在批次报告。导入完整报告需要按输入重算，模型改变时应另设版本，防止混用。

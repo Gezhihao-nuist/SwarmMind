@@ -12,9 +12,9 @@ from algorithms.radio import radio_snapshot
 from algorithms.world import DEFAULT, generate, SCHEMA
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.5.0-rc.1"
+VERSION = "0.6.0-rc.1"
 MAX_BODY = 2_000_000
-STATIC = {"/": ROOT/"启动.html", "/lab.html": ROOT/"lab.html"}
+STATIC = {"/": ROOT/"启动.html", "/lab.html": ROOT/"lab.html", "/demo.html": ROOT/"demo.html"}
 STATIC.update({"/frontend/"+p.name: p for p in (ROOT/"frontend").iterdir()
                if p.suffix in (".css", ".js", ".svg") and p.is_file() and not p.is_symlink()})
 MIME = {".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml"}

@@ -1,8 +1,17 @@
-# SwarmMind 群智　应急通信仿真 0.5.0-rc.1
+# SwarmMind 群智　应急通信仿真 0.6.0-rc.1
 
 **课题**　基于无人机集群的应急通信网络自适应部署与仿真系统设计
 
-**阶段**　W05 配对实验与性能分析 · 发布候选 · 纯软件仿真 · 2026-12-28
+**阶段**　W06 测试、论文与答辩交付 · 发布候选 · 纯软件仿真 · 2026-12-28
+
+## 直接开始
+
+- **答辩演示**　打开 [demo.html](demo.html)，从第 9 步切换到“中继故障”，观察接入 59 人但有效服务为零的原因。另有城市反例和恢复后再次失联的回放。
+- **操作与验证**　[使用手册](docs/使用手册.md) · [本机验收记录](evidence/W06/验收.md) · [双机核对单](docs/ACCEPTANCE.md)
+
+- **论文数据**　[完整报告](evidence/W05/validation.json) · [逐项明细](evidence/W05/samples.csv) · [分组结果](evidence/W05/groups.json)
+
+整个文件夹可离线打开。先完整解压再使用。可选自检入口为自检-Mac.command 和自检-Windows.cmd，需 Python 3。Windows 本版尚未实机签收。
 
 ## 配对实验
 
@@ -58,6 +67,9 @@ python3 -m backend.app --deploy examples/deploy.json > my-deploy.json
 python3 -m backend.app --deploy my-deploy.json
 python3 ops/verify_deploy_exports.py
 python3 ops/audit_deploy.py > my-audit.json
+python3 -m backend.app --batch examples/batch.json > my-batch.json
+python3 -m backend.app --batch my-batch.json
+python3 -B ops/preflight.py
 python3 -m backend.app --open
 python3 ops/verify.py
 ```
@@ -70,13 +82,13 @@ python3 ops/verify.py
 |---|---|
 | 产品与验收 | [需求](PROJECT_REQUIREMENTS.md)、[里程碑](ROADMAP.md)、[待办](TODO.md) |
 | 架构 | [系统边界](ARCHITECTURE.md)、[决策及取舍](docs/DECISIONS.md)、[接口](docs/API.md) |
-| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback、radio、network、deploy、trials |
+| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback、radio、network、deploy、trials、batch、lab、archive、demo |
 | 后端 | backend/app.py，提供 CLI、开发服务、数据校验 |
-| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、algorithms/radio.py、algorithms/deploy.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
+| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、algorithms/radio.py、algorithms/deploy.py、algorithms/batch.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
 | 测试 | tests、examples、[实验记录](EXPERIMENTS.md)、[验收单](docs/ACCEPTANCE.md)、evidence 原始输出 |
 | 运维 | ops、.github/workflows/check.yml、[研发规范](CONTRIBUTING.md) |
 | 追溯 | [开发日志](DEVELOPMENT_LOG.md)、[变更记录](CHANGELOG.md)、Git 提交及标签 |
 
 ## 使用边界
 
-本版验证静态用户、单个持续故障下的局部启发式部署。协同组使用可达邻居的广播，假设低速信标接收门限比业务低 6 dB。取消这一假设后，5 组明显受损样本均未确认恢复。所有数据来自软件仿真，尚无信道实测、协议开销、实飞或 AI 训练。Mac 浏览器和数值检查已完成，W04 的 Windows 实机及跨机互换待验。
+本版验证静态用户、单个持续故障下的局部启发式部署。协同组使用可达邻居的广播，假设低速信标接收门限比业务低 6 dB。将信标优势改为 0 dB 后，W04 开发样本中 0/5 组确认恢复，W05 验证样本为 3/20 组。所有数据来自软件仿真，尚无信道实测、协议开销、实飞或 AI 训练。Mac 浏览器和数值检查已完成，本版 Windows 实机、跨机互换和导师评审待验。

@@ -22,14 +22,14 @@
 
 ## 私有同步
 
-目标为 GitHub 个人账号 Gezhihao-nuist 名下的 SwarmMind。原始 main、四个发布标签和项目作者标识一起保留。无需向任何人发出邀请。该命令不会改动仓库成员、改写历史、将代码公开或读取令牌内容。首次推送包含 .github/workflows/check.yml，可能触发两平台 CI。私有仓库的 Actions 运行按账号设置计量。
+目标为 GitHub 个人账号 Gezhihao-nuist 名下的 SwarmMind。原始 main、六个发布标签和项目作者标识一起保留。无需向任何人发出邀请。该命令不会改动仓库成员、改写历史、将代码公开或读取令牌内容。首次推送包含 .github/workflows/check.yml，可能触发两平台 CI。私有仓库的 Actions 运行按账号设置计量。
 
 需要包含 .git 的完整项目、Git 和官方 GitHub CLI（https://cli.github.com/）。在本机使用本人账号进行浏览器授权，已授权且有 workflow 写权限可跳过登录命令。不要把口令、验证码或令牌贴入聊天或项目。
 
     gh auth login --hostname github.com --web --git-protocol https --scopes workflow
     python3 ops/sync_github.py
 
-Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送五个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。
+Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送七个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。
 
 ## W03 复算与回退
 
@@ -43,3 +43,11 @@ Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 
 2. 运行 python3 ops/audit_deploy.py 生成 16 组结果与消融。输出另存新文件，保留原件。node ops/render_deploy.cjs runs/w04 依赖画布包，用默认场景重绘对照图，中文字体随系统有差异。
 3. 浏览器复算超时为 120 秒。大场景可以先缩短步数或在 CLI 复核。取消会停止本页等待，单进程开发服务可能继续完成已接收的请求。不要把墙钟计算耗时当成仿真恢复用时。
 4. 回退到 W03 前导出实验与操作日志。使用前述独立工作树或上一版备份，部署报告留给 W04 打开。同步脚本在本版核对 main 与四个标签，离线验证和本地发布均不会自动上传。
+
+## W05 至 W06　复算、打包和回退
+
+- python3 -B ops/preflight.py 适用于完整解压目录。它读取文件校验清单、默认单组报告、全部批次汇总和四个抽样。发现版本差异时先检查用户修改，不重新生成清单来消除失败。
+- python3 -m backend.app --batch examples/batch.json 可重算 96 组。若要核对已有数据，改用 evidence/W05/validation.json。python3 ops/analyse_batch.py evidence/W05/validation.json runs/review 生成分组、明细和离线副本。node tests/batch.cjs 做另一实现的全量比对，node ops/bench.cjs 复测计算耗时。均在工程根目录执行。
+- 干净、带 v0.6.0-rc.1 标签的 Git 工作树执行 python3 -B ops/package_release.py。程序先自检，再按受版本控制的工作树文件逐项写入 dist 下的 ZIP，保留 .cmd 换行和 .command 权限，若同名包存在会停止。换新目录解压后再运行自检。压缩包没有提交历史或认证信息。归档时将哈希另存于独立发布记录。
+- 按需回退到 v0.5.0-rc.1 或 v0.4.0-rc.1，使用 git worktree add --detach ../SwarmMind-W05-copy v0.5.0-rc.1 之类的命令，选择未占用的新目录。回退前导出用户实验。旧版不能直接打开新增页面。
+- 同步脚本仅适用于有 Git 历史的个人项目。W06 检查 main 与六个版本标签。打包、演示和自检都不会登录或上传。远端工作流的结果应另附作业链接，不能沿用旧版本的通过记录。
