@@ -80,3 +80,6 @@ button.dcols span:first-child:before{content:"";width:7px;height:7px;background:
  #dPlayback select{margin-left:auto}#dMapBox{min-height:310px}
  #deployTab{padding-inline:5px}.subbar{gap:4px}
 }
+.labLink{color:#80eed0;text-decoration:none;font-size:13px;white-space:nowrap;padding:7px 9px;border:1px solid #335759;border-radius:6px}
+.labLink:hover{background:#193b3d}
+@media(max-width:730px){header .brand span,header .state{display:none}header{padding-inline:8px;gap:4px}.labLink{padding:6px 3px}header .brand b{font-size:15px}}

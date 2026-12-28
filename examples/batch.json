@@ -1,0 +1,6 @@
+{
+  "kinds":["bamboo","plain","city","hills"],
+  "seeds":[101,211,307,401,503,601,701,809],
+  "faults":["U01","U02","U05"],
+  "fault_step":10,"steps":120
+}

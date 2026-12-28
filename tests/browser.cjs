@@ -94,6 +94,28 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
    await p.getByText('已核对并导入三组实验',{exact:true}).waitFor();
    await p.locator('#dExit').click();
    assert.equal(await p.locator('#time').textContent(),'0.0 s');
+   await p.goto('http://127.0.0.1:'+port+'/lab.html');
+   await p.getByText('85.28%',{exact:true}).first().waitFor();
+   assert.equal(await p.locator('#rows tr').count(),96);
+   await p.locator('#state').selectOption('eligible');
+   assert.equal(await p.locator('#rows tr').count(),20);
+   await p.locator('#kind').selectOption('city');
+   assert.equal(await p.locator('#rows tr').count(),15);
+   await p.screenshot({path:'runs/lab.png'});
+   await p.locator('#panel summary').click();
+   await p.locator('#seeds').fill('101');
+   await p.locator('#faults').fill('U02');
+   await p.locator('#steps').fill('12');
+   await p.locator('#run').click();
+   await p.getByText('已完成 32 条记录').waitFor();
+   const batchDownload=p.waitForEvent('download');await p.locator('#save').click();
+   await (await batchDownload).saveAs('runs/batch.json');
+   await p.locator('#file').setInputFiles('runs/batch.json');
+   await p.getByText('导入报告已逐项核对').waitFor();
+   const replay=await p.locator('#rows a').first().getAttribute('href');
+   await p.goto(new URL(replay,p.url()).href);
+   await p.getByText('已完成三组对照',{exact:true}).waitFor();
+   assert.equal(await p.locator('#dTick').textContent(),'12 / 12 步');
    assert.deepEqual(errors,[]);console.log('HTTP browser smoke PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

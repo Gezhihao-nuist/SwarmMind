@@ -234,7 +234,10 @@
       record(trace?'导出部署轨迹':'导出部署指标',q);
     }
     $('dTrace').onclick=()=>csv(true);$('dCsv').onclick=()=>csv(false);
-    return {active:()=>visible,status,restore};
+    async function inspect(spec){
+      D.check(spec);show();configure(spec);await run(spec);
+    }
+    return {active:()=>visible,status,restore,inspect};
   }
   S.trialPanel=trialPanel;
 })(globalThis.Swarm);

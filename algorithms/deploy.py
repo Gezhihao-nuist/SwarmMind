@@ -81,7 +81,7 @@ def received(w,frame,r,pilot_db=6):
                   for j,m in peers[i]) for i,a in enumerate(nodes) if i]
 
 
-def action(policy,obs,inbox):
+def action(policy,obs,inbox,guard=True):
     """Local controller. Neither global positions of users nor evaluation metrics enter here."""
     if policy=="fixed":
         return ZERO
@@ -100,7 +100,7 @@ def action(policy,obs,inbox):
             sx,sy,n=anchor.dx,anchor.dy,1
         else:
             parent=min(strong,key=lambda b:(b.rank,-b.margin))
-            guards=[b for b in strong if b.margin<1200000 and (b==parent or b.parent==obs.own[0])]
+            guards=[b for b in strong if guard and b.margin<1200000 and (b==parent or b.parent==obs.own[0])]
     # Discrete greedy descent on local sum of squared horizontal distances.
     nearby=[(x,y) for uid,x,y,z in obs.contacts if uid[0]=="U" and x*x+y*y+z*z<500**2]
     best=0
@@ -152,7 +152,13 @@ def summarize(series,k,total,has_fault):
                 state=state,recovery_s=seconds,end_ok=last["retained"]>=target if base else None)
 
 
-def run(w,spec,policy,pilot_db=6):
+def run(w,spec,policy,pilot_db=6,*,variant=""):
+    delayed=[()]*w["config"]["drones"]
+    loss_state=spec["config"]["seed"] ^ 0x51A7
+    def heard():
+        nonlocal loss_state
+        loss_state=(1664525*loss_state+1013904223)&0xffffffff
+        return loss_state >= 858993459
     if policy not in POLICIES:
         raise ValueError("未知部署策略")
     k,n=spec["fault_step"],spec["steps"]
@@ -177,7 +183,11 @@ def run(w,spec,policy,pilot_db=6):
             frames.append(frame)
             continue
         inbox=received(w,frame,r,pilot_db) if policy=="cooperative" else [()]*len(frame)
-        actions=[ZERO if a[0]==r["failed"] else action(policy,sense(w,frame,i,t),inbox[i])
+        if variant=="delay1":
+            inbox,delayed=delayed,inbox
+        elif variant=="loss20":
+            inbox=[tuple(b for b in messages if heard()) for messages in inbox]
+        actions=[ZERO if a[0]==r["failed"] else action(policy,sense(w,frame,i,t),inbox[i],variant!="unguarded")
                  for i,a in enumerate(frame)]
         new=advance(w,frame,actions)
         for a,b in zip(frame,new):

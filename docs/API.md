@@ -69,3 +69,9 @@ state 可取 recovered、not_recovered、no_drop、no_baseline、no_fault。仅 
 实验 JSON 存请求和三组序列，浏览器导入时按请求重算，不接受未核对的坐标或伪造结果。浮点字段允许 0.000001 的绝对差。CLI 也可接收完整实验并核对。每机逐步坐标可从实验页另存。W04 不改变前三个 schema 的含义。
 
 指标 CSV 首行依次为 policy、step、time_s、failed、served、retained、access、online、sum_mbps、distance_m、holds。轨迹 CSV 前四列相同，再记录 id、x_cm、y_cm、z_cm、vx_cm_step、vy_cm_step、vz_cm_step、hold。速度是每步实际位移，hold 为空表示无保护拦截。两表的 failed 在事件前为空。按策略、步号、机号的稳定顺序输出，UTF-8、逗号分隔。JSON 配置是 CSV 的复算依据。保留相同文件名前缀，三者后缀分别为 .json、-metrics.csv、-trace.csv。
+
+## W05　swarmmind.batch/1
+
+POST /api/v1/batch 和 python3 -m backend.app --batch examples/batch.json 接受严格五键。kinds、seeds、faults 是非空、无重复的数组，取四个既有环境、无符号 32 位整数和 U01 至 U10。组合最多 96 个，fault_step 和 steps 取 1 至 600 的整数，前者不超过后者，组合数乘 steps 不超过 11520。环境参数固定见 ADR-05，顺序为环境、种子、故障机、策略。CLI 可输入完整报告核对。HTTP 用配置重算。
+
+报告含 schema、model、step_ms、request、rows、summary。model 标识冻结的数值算法版本。rows 每项为 kind、seed、fault、policy、W04 汇总字段及 early_pct（事件到 10 秒内或末步的平均覆盖，取较短窗口）。policy 依次为 fixed、greedy、cooperative、pilot0、pilot3、unguarded、delay1、loss20。summary 为各项均值、计数和相对贪心配对差。统计只对相同试验计划内的行计算。JSON 可交换复核，CSV 每策略场景一行，空值无数字含义。

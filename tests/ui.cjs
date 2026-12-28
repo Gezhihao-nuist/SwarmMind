@@ -31,7 +31,7 @@ global.innerWidth=1320;global.devicePixelRatio=1;
 global.ResizeObserver=class{observe(){}};
 global.requestAnimationFrame=f=>{queue.set(++tick,f);return tick;};global.cancelAnimationFrame=t=>queue.delete(t);
 function frame(){for(const [n,f] of queue){queue.delete(n);f();}}
-for(const key of ['world','mesh','renderer','overlay','motion','playback','radio','network','deploy','trials','app'])require('../frontend/'+key);
+for(const key of ['world','mesh','renderer','overlay','motion','playback','radio','network','deploy','batch','trials','app'])require('../frontend/'+key);
 const el=byId;
 const blobs=new Map();
 URL.createObjectURL=blob=>{const key=String(blobs.size);blobs.set(key,blob);return key;};

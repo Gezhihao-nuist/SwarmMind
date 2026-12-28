@@ -40,7 +40,7 @@
       margin:m,rank:ranks[j],parent:parents[j]
     }))));
   }
-  function action(policy,obs,inbox){
+  function action(policy,obs,inbox,guard=true){
     const users=obs.contacts.filter(p=>p[0][0]==='P');
     let sx=0,sy=0,n=users.length,guards=[];
     if(policy==='fixed')return [0,0,0];
@@ -53,7 +53,7 @@
         sx=anchor.dx;sy=anchor.dy;n=1;
       }else{
         const parent=strong.sort((a,b)=>a.rank-b.rank||b.margin-a.margin)[0];
-        guards=strong.filter(b=>b.margin<1200000&&(b===parent||b.parent===obs.own[0]));
+        guards=strong.filter(b=>guard&&b.margin<1200000&&(b===parent||b.parent===obs.own[0]));
       }
     }
     const nearby=obs.contacts.filter(([id,x,y,z])=>id[0]==='U'&&x*x+y*y+z*z<500**2);
@@ -91,7 +91,9 @@
     const {stats,users}=S.radioFrame(scene(w,frame),'',0,r,true);
     return {stats,ids:users.filter(u=>u.status==='served').map(u=>u.id)};
   }
-  function* trial(w,spec,policy,pilot=6){
+  function* trial(w,spec,policy,pilot=6,variant=''){
+    let delayed=Array.from({length:w.config.drones},()=>[]),state=w.config.seed^0x51a7;
+    const heard=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state>=858993459;};
     const {radio:r,steps,fault_step:k}=spec;
     const frames=[new S.Simulation(w,'hover').frames[0]],series=[];
     let data=metrics(w,frames[0],{...r,failed:''}),distance=0,holds=0,moved=false;
@@ -105,8 +107,10 @@
       yield t;
       if(t===steps)break;
       if(t<k||policy==='fixed'){frames.push(f);continue;}
-      const messages=policy==='cooperative'?received(w,f,r,pilot):[];
-      const actions=f.map((a,i)=>a[0]===r.failed?[0,0,0]:action(policy,S.sense(w,f,i,t),messages[i]));
+      let messages=policy==='cooperative'?received(w,f,r,pilot):[];
+      if(variant==='delay1')[messages,delayed]=[delayed,messages];
+      if(variant==='loss20')messages=messages.map(a=>a.filter(heard));
+      const actions=f.map((a,i)=>a[0]===r.failed?[0,0,0]:action(policy,S.sense(w,f,i,t),messages[i],variant!=='unguarded'));
       const next=S.advance(w,f,actions);
       moved=false;
       next.forEach((s,i)=>{
