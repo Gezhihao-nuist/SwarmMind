@@ -3,3 +3,4 @@
 *.png binary
 *.jpg binary
 evidence/W03/browser-users.csv binary
+evidence/W04/browser-*.csv binary

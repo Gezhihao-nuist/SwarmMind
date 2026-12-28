@@ -15,6 +15,9 @@
   <link rel="stylesheet" href="frontend/network.css">
   <script defer src="frontend/radio.js"></script>
   <script defer src="frontend/network.js"></script>
+  <link rel="stylesheet" href="frontend/deploy.css">
+  <script defer src="frontend/deploy.js"></script>
+  <script defer src="frontend/trials.js"></script>
   <script defer src="frontend/app.js"></script>
 </head>
 <body>
@@ -80,6 +83,7 @@
     <div class="subbar">
       <button class="compact" id="togglePanel" title="参数面板" aria-label="展开或收起参数面板"><i data-icon="panel"></i></button>
       <div class="seg"><button id="orbit" aria-pressed="true"><i data-icon="cube"></i>透视</button><button id="top" aria-pressed="false"><i data-icon="grid"></i>俯视</button><button id="network" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 12 8 4l5 8H3Z"/><g fill="currentColor"><circle cx="3" cy="12" r="1.6"/><circle cx="8" cy="4" r="1.6"/><circle cx="13" cy="12" r="1.6"/></g></svg>通信</button></div>
+      <button id="deployTab" title="在同一场景中比较三种策略" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M2 13V8m6 5V3m6 10V6"/></svg>协同<span>部署</span></button>
       <div class="right">
         <button class="compact" id="undo" title="撤销场景配置" aria-label="撤销"><i data-icon="undo"></i></button>
         <button class="compact" id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
@@ -147,6 +151,63 @@
     <footer><span id="mode">本地三维视图</span><span id="guide">每步 0.5 s　·　点选无人机查看速度与邻机　·　点击「通信」查看覆盖图</span><span id="zoomVal">100%</span></footer>
   </article>
 </main>
+<div id="deployPane" hidden role="dialog" aria-modal="true" aria-label="协同部署对照">
+  <div class="dbar">
+    <button id="dExit">‹　返回</button>
+    <h1>协同部署</h1>
+    <span id="dScenario"></span>
+    <div class="dexport">
+      <button id="dOpen">导入实验</button>
+      <button id="dJson">实验 JSON</button>
+      <button id="dCsv">指标 CSV</button>
+      <button id="dTrace">轨迹 CSV</button>
+      <button id="dVerify" hidden>后端复算</button>
+    </div>
+  </div>
+  <div class="dconfig">
+    <label for="dFailed">故障电台</label><select id="dFailed"></select>
+    <label for="dFault">事件步</label><input type="number" min="1" max="600" id="dFault" value="10">
+    <label for="dSteps">总步数</label><input type="number" min="1" max="600" id="dSteps" value="120">
+    <button id="dRun" class="primary">运行对照</button>
+    <span id="dStatus" role="status"></span>
+    <button id="dCancel" hidden>取消</button>
+  </div>
+  <div id="dIdle">正在构建对照实验…</div>
+  <div id="dResults" hidden>
+    <div class="dmapPane">
+      <div class="dmapHeader"><b id="dStrategy"></b><span id="dPhase"></span><span id="dPosition"></span></div>
+      <div id="dMapBox"><canvas id="dMap" aria-label="所选策略当前帧的覆盖余量和回传路由"></canvas></div>
+      <div id="dFrameStats">
+        <div>当前有效用户<b id="dLive"></b></div>
+        <div>原用户留存<b id="dRetained"></b></div>
+        <div>回传在线<b id="dConnected"></b></div>
+        <div>累计航程<b id="dDistance"></b></div>
+      </div>
+    </div>
+    <div class="danalysis">
+      <div class="dheading"><h2>策略对照</h2><span>点击行切换地图</span></div>
+      <div class="dtable">
+        <div class="dcols"><span>策略</span><span>平均覆盖</span><span>确认恢复</span><span>末帧留存</span><span>总航程</span></div>
+        <button id="dPolicy0" class="dcols" aria-pressed="false"><span>固定悬停</span><span></span><span></span><span></span><span></span></button>
+        <button id="dPolicy1" class="dcols" aria-pressed="false"><span>局部贪心</span><span></span><span></span><span></span><span></span></button>
+        <button id="dPolicy2" class="dcols" aria-pressed="true"><span>回传协同</span><span></span><span></span><span></span><span></span></button>
+      </div>
+      <div class="dheading"><h2>有效覆盖率</h2><span id="dScale"></span></div>
+      <div id="dPlotBox"><canvas id="dPlot" aria-label="三种策略逐帧有效覆盖率曲线，点击定位时间"></canvas></div>
+      <div id="dInterpret"></div>
+      <div id="dLimits"></div>
+    </div>
+    <div id="dPlayback">
+      <button id="dPlay" class="primary">▶ 回放</button>
+      <button id="dPrev" aria-label="上一步">−</button><button id="dNext" aria-label="下一步">+</button>
+      <button id="dJump">事件帧</button>
+      <output id="dTime"></output>
+      <input type="range" min="0" max="120" step="1" id="dTimeline" aria-label="协同部署回放步号">
+      <span id="dTick"></span>
+      <select id="dRate" aria-label="对照播放速度"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select>
+    </div>
+  </div>
+</div>
 <dialog id="modal"><div class="heading"><h2 id="modalTitle"></h2><form method="dialog"><button aria-label="关闭">×</button></form></div><div id="modalBody"></div><button id="exportLog">导出操作记录</button></dialog>
 <noscript>请启用 JavaScript 后重新打开编辑器。</noscript>
 </body></html>

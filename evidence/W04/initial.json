@@ -1,0 +1,60 @@
+{
+  "fixed": {
+    "summary": {
+      "baseline": 60,
+      "target": 54,
+      "at_fault": 0,
+      "end_served": 0,
+      "end_retained": 0,
+      "minimum": 0,
+      "average_pct": 0.0,
+      "distance_m": 0.0,
+      "holds": 0,
+      "state": "not_recovered",
+      "recovery_s": null,
+      "end_ok": false
+    },
+    "protection": {}
+  },
+  "greedy": {
+    "summary": {
+      "baseline": 60,
+      "target": 54,
+      "at_fault": 0,
+      "end_served": 15,
+      "end_retained": 15,
+      "minimum": 0,
+      "average_pct": 34.339339,
+      "distance_m": 210.828121,
+      "holds": 121,
+      "state": "recovered",
+      "recovery_s": 4.5,
+      "end_ok": false
+    },
+    "protection": {
+      "U07:peer": 62,
+      "U06:peer": 58,
+      "U09:peer": 1
+    }
+  },
+  "cooperative": {
+    "summary": {
+      "baseline": 60,
+      "target": 54,
+      "at_fault": 0,
+      "end_served": 59,
+      "end_retained": 59,
+      "minimum": 0,
+      "average_pct": 93.348348,
+      "distance_m": 255.964571,
+      "holds": 59,
+      "state": "recovered",
+      "recovery_s": 4.0,
+      "end_ok": true
+    },
+    "protection": {
+      "U06:peer": 58,
+      "U09:peer": 1
+    }
+  }
+}

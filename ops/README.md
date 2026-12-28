@@ -9,7 +9,7 @@
 - 右上显示“离线模式”时使用本地生成器。显示“后端已核对”代表这次配置已收到 Python 返回并逐项一致。“本地副本”或“比对失败”需导出 JSON，执行 --verify，保留配置和日志，暂停把该次结果作为研究数据。
 - 画布空白先核对 frontend 目录完整、JS 已启用，按 0 复位。WebGL 2 初始化失败自动切换 CPU，性能较低。若拖动慢可先减少密度。截图只包含场景和标记。
 - 服务报错时先运行 python3 -m backend.app --verify examples/bamboo-2026.json。若端口权限受限可继续离线；不把进程内检查算作监听通过。
-- 还原代码可执行 `git worktree add --detach ../SwarmMind-restore v0.2.0-rc.1` 到新的空闲路径。保留原目录和未提交工作。ZIP 用户重新解压到新目录，核对 SHA256SUMS。
+- 还原代码可执行 `git worktree add --detach ../SwarmMind-restore v0.3.0-rc.1` 到新的空闲路径。保留原目录和未提交工作。ZIP 用户重新解压到新目录，核对 SHA256SUMS。
 - 服务升级前导出 JSON 和记录，保留旧版本，按验收表重建基准场景再切换。不兼容版本必须升级 schema 并提供迁移说明，不能静默变更输入。
 
 ## 测试及发布
@@ -22,17 +22,24 @@
 
 ## 私有同步
 
-目标为 GitHub 个人账号 Gezhihao-nuist 名下的 SwarmMind。原始 main、三个发布标签和项目作者标识一起保留。无需向任何人发出邀请。该命令不会改动仓库成员、改写历史、将代码公开或读取令牌内容。首次推送包含 .github/workflows/check.yml，可能触发两平台 CI。私有仓库的 Actions 运行按账号设置计量。
+目标为 GitHub 个人账号 Gezhihao-nuist 名下的 SwarmMind。原始 main、四个发布标签和项目作者标识一起保留。无需向任何人发出邀请。该命令不会改动仓库成员、改写历史、将代码公开或读取令牌内容。首次推送包含 .github/workflows/check.yml，可能触发两平台 CI。私有仓库的 Actions 运行按账号设置计量。
 
 需要包含 .git 的完整项目、Git 和官方 GitHub CLI（https://cli.github.com/）。在本机使用本人账号进行浏览器授权，已授权且有 workflow 写权限可跳过登录命令。不要把口令、验证码或令牌贴入聊天或项目。
 
     gh auth login --hostname github.com --web --git-protocol https --scopes workflow
     python3 ops/sync_github.py
 
-Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送四个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。
+Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送五个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。
 
 ## W03 复算与回退
 
 - 运行 python3 -m backend.app --radio examples/radio.json，或把路径改为浏览器下载的整个通信快照。成功时输出完整重算结果，失败时返回非零状态。输出请写到新文件，不要覆盖输入。浏览器的通信复算超时为 90 s，极端样例推荐使用 CLI。
 - 运行 python3 ops/audit_radio.py 可重建实验。MATLAB 中从根目录执行 run('ops/audit_radio.m') 检查静态预算和两跳速率。MATLAB 仅用于独立复核，不是程序运行依赖。
 - 回退到 v0.2.0-rc.1 时，保留 W03 的快照并使用 W03 打开。既有 world 和 trace 样例可直接重用。脚本 ops/sync_github.py 随本版改为核对三个标签，推送前先复核个人账号、私有仓库和本地提交。
+
+## W04 运行与回退
+
+1. 运行 python3 -m backend.app --deploy examples/deploy.json，或以下载的完整实验替代样例。运行 python3 ops/verify_deploy_exports.py 检查归档，传入下载 JSON 路径可核对同目录、同前缀两份 CSV。浏览器若给重名文件增加序号，先在新目录用相同前缀整理副本。
+2. 运行 python3 ops/audit_deploy.py 生成 16 组结果与消融。输出另存新文件，保留原件。node ops/render_deploy.cjs runs/w04 依赖画布包，用默认场景重绘对照图，中文字体随系统有差异。
+3. 浏览器复算超时为 120 秒。大场景可以先缩短步数或在 CLI 复核。取消会停止本页等待，单进程开发服务可能继续完成已接收的请求。不要把墙钟计算耗时当成仿真恢复用时。
+4. 回退到 W03 前导出实验与操作日志。使用前述独立工作树或上一版备份，部署报告留给 W04 打开。同步脚本在本版核对 main 与四个标签，离线验证和本地发布均不会自动上传。

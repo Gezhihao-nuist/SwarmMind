@@ -1,0 +1,1179 @@
+{
+  "schema": "swarmmind.deployment.audit/1",
+  "template": {
+    "config": {
+      "kind": "bamboo",
+      "size": 120,
+      "seed": 2026,
+      "relief": 12,
+      "density": 64,
+      "drones": 10,
+      "users": 60
+    },
+    "radio": {
+      "access_dbm": 0,
+      "backhaul_dbm": 10,
+      "min_access_db": 24,
+      "min_backhaul_db": 23,
+      "interference_dbm": null,
+      "building_db": 12,
+      "failed": "U02"
+    },
+    "fault_step": 10,
+    "steps": 120
+  },
+  "summary": {
+    "fixed": {
+      "counts": {
+        "not_recovered": 5,
+        "no_drop": 9,
+        "no_baseline": 2
+      },
+      "recovered_but_below_at_end": 0,
+      "mean_pct": 56.25,
+      "mean_distance_m": 0.0,
+      "total_holds": 0
+    },
+    "greedy": {
+      "counts": {
+        "recovered": 2,
+        "no_drop": 9,
+        "not_recovered": 3,
+        "no_baseline": 2
+      },
+      "recovered_but_below_at_end": 2,
+      "mean_pct": 58.048048,
+      "mean_distance_m": 151.689402,
+      "total_holds": 28
+    },
+    "cooperative": {
+      "counts": {
+        "recovered": 4,
+        "no_drop": 9,
+        "not_recovered": 1,
+        "no_baseline": 2
+      },
+      "recovered_but_below_at_end": 1,
+      "mean_pct": 82.828453,
+      "mean_distance_m": 134.898636,
+      "total_holds": 0
+    },
+    "no_extra_pilot": {
+      "counts": {
+        "not_recovered": 5,
+        "no_drop": 9,
+        "no_baseline": 2
+      },
+      "recovered_but_below_at_end": 0,
+      "mean_pct": 56.25,
+      "mean_distance_m": 49.60955,
+      "total_holds": 0
+    }
+  },
+  "items": [
+    {
+      "config": {
+        "kind": "bamboo",
+        "size": 120,
+        "seed": 2026,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 15,
+          "end_retained": 15,
+          "minimum": 0,
+          "average_pct": 34.339339,
+          "distance_m": 216.060155,
+          "holds": 0,
+          "state": "recovered",
+          "recovery_s": 4.5,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 59,
+          "end_retained": 59,
+          "minimum": 0,
+          "average_pct": 93.348348,
+          "distance_m": 257.646407,
+          "holds": 0,
+          "state": "recovered",
+          "recovery_s": 4.0,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "bamboo",
+        "size": 120,
+        "seed": 42,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 104.638189,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 89.512295,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 89.512295,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "bamboo",
+        "size": 120,
+        "seed": 7,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 40,
+          "end_retained": 40,
+          "minimum": 40,
+          "average_pct": 75.675676,
+          "distance_m": 152.839338,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 127.533838,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 127.533838,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "bamboo",
+        "size": 120,
+        "seed": 314,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 38,
+          "end_retained": 38,
+          "minimum": 38,
+          "average_pct": 68.123123,
+          "distance_m": 130.57228,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 96.444209,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 96.444209,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "size": 120,
+        "seed": 2026,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 16,
+          "end_retained": 16,
+          "minimum": 0,
+          "average_pct": 37.552553,
+          "distance_m": 186.308606,
+          "holds": 0,
+          "state": "recovered",
+          "recovery_s": 2.0,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 0,
+          "average_pct": 98.063063,
+          "distance_m": 220.230613,
+          "holds": 0,
+          "state": "recovered",
+          "recovery_s": 2.0,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "size": 120,
+        "seed": 42,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 87.675455,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 65.352973,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 65.352973,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "size": 120,
+        "seed": 7,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 115.673281,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 75.039023,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 75.039023,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "size": 120,
+        "seed": 314,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 58,
+          "end_retained": 58,
+          "minimum": 58,
+          "average_pct": 96.966967,
+          "distance_m": 99.503232,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 83.638478,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 83.638478,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "city",
+        "size": 120,
+        "seed": 2026,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 26,
+          "target": 24,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "greedy": {
+          "baseline": 26,
+          "target": 24,
+          "at_fault": 0,
+          "end_served": 11,
+          "end_retained": 11,
+          "minimum": 0,
+          "average_pct": 7.987988,
+          "distance_m": 210.37944,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 26,
+          "target": 24,
+          "at_fault": 0,
+          "end_served": 29,
+          "end_retained": 11,
+          "minimum": 0,
+          "average_pct": 31.651652,
+          "distance_m": 209.171021,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "no_extra_pilot": {
+          "baseline": 26,
+          "target": 24,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "city",
+        "size": 120,
+        "seed": 42,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 47,
+          "target": 43,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "greedy": {
+          "baseline": 47,
+          "target": 43,
+          "at_fault": 0,
+          "end_served": 20,
+          "end_retained": 18,
+          "minimum": 0,
+          "average_pct": 29.66967,
+          "distance_m": 121.169599,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 47,
+          "target": 43,
+          "at_fault": 0,
+          "end_served": 46,
+          "end_retained": 42,
+          "minimum": 0,
+          "average_pct": 65.750751,
+          "distance_m": 85.985949,
+          "holds": 0,
+          "state": "recovered",
+          "recovery_s": 9.5,
+          "end_ok": false
+        },
+        "no_extra_pilot": {
+          "baseline": 47,
+          "target": 43,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "city",
+        "size": 120,
+        "seed": 7,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        },
+        "greedy": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 164.917878,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        },
+        "cooperative": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 42,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 51.411411,
+          "distance_m": 275.693554,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        },
+        "no_extra_pilot": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "city",
+        "size": 120,
+        "seed": 314,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        },
+        "greedy": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.36036,
+          "distance_m": 165.849668,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        },
+        "cooperative": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        },
+        "no_extra_pilot": {
+          "baseline": 0,
+          "target": 0,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_baseline",
+          "recovery_s": null,
+          "end_ok": null
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "size": 120,
+        "seed": 2026,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 16,
+          "end_retained": 16,
+          "minimum": 0,
+          "average_pct": 23.243243,
+          "distance_m": 306.593756,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 54,
+          "end_retained": 54,
+          "minimum": 0,
+          "average_pct": 85.03003,
+          "distance_m": 315.897822,
+          "holds": 0,
+          "state": "recovered",
+          "recovery_s": 7.0,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 0,
+          "end_served": 0,
+          "end_retained": 0,
+          "minimum": 0,
+          "average_pct": 0.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "not_recovered",
+          "recovery_s": null,
+          "end_ok": false
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "size": 120,
+        "seed": 42,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 47,
+          "end_retained": 47,
+          "minimum": 47,
+          "average_pct": 86.381381,
+          "distance_m": 95.429236,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 81.792494,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 81.792494,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "size": 120,
+        "seed": 7,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 30,
+          "end_retained": 30,
+          "minimum": 30,
+          "average_pct": 68.468468,
+          "distance_m": 138.707903,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": false
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 110.605233,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 110.605233,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "size": 120,
+        "seed": 314,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "results": {
+        "fixed": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 0.0,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "greedy": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 130.712416,
+          "holds": 28,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "cooperative": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 63.834259,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        },
+        "no_extra_pilot": {
+          "baseline": 60,
+          "target": 54,
+          "at_fault": 60,
+          "end_served": 60,
+          "end_retained": 60,
+          "minimum": 60,
+          "average_pct": 100.0,
+          "distance_m": 63.834259,
+          "holds": 0,
+          "state": "no_drop",
+          "recovery_s": null,
+          "end_ok": true
+        }
+      }
+    }
+  ]
+}

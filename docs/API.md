@@ -1,4 +1,4 @@
-# 数据契约　swarmmind.world/1
+# 场景、轨迹、通信与部署数据契约
 
 ## 本地服务
 
@@ -10,6 +10,8 @@
 | GET /api/v1/health | 空 | version、schema |
 | POST /api/v1/world | 与 examples/base.json 相同的七字段对象 | 完整场景 |
 | POST /api/v1/simulate | examples/patrol.json 格式的运行配置 | 完整轨迹 swarmmind.trace/1 |
+| POST /api/v1/radio | examples/radio.json | 通信快照 swarmmind.radio/1 |
+| POST /api/v1/deploy | examples/deploy.json | 部署报告 swarmmind.deployment/1 |
 | POST /api/v1/verify | 导出的完整场景 | valid 为 true 以及 schema |
 
 失败返回 error 消息。400 参数、内容或主机不匹配；404 未知路径；405 错误方法；413 无有效长度或超过上限；415 非 JSON。POST /verify 重新生成后比较结构与数值，不能证明文件作者身份。
@@ -55,3 +57,15 @@ radio 所有键必填。access_dbm、backhaul_dbm 为各段发射功率整数 �
 浏览器通信 JSON 记载同一响应，取其中 request 即可交给 CLI。通信 CSV 按用户展开，仅供分析。W01 场景和 W02 轨迹格式保持原样，独立于通信参数。
 
 通信快照也可直接从顶部导入。前端先从请求重建第 0 步至快照所在步的运动，再校验全部通信字段，一致才切换场景、策略、游标和参数。快照不包含后续帧。CLI 也可直接指定整个快照进行重算并核对，不必提取 request。校验只用于一致性，不能证明来源。
+
+## W04　swarmmind.deployment/1
+
+POST /api/v1/deploy 与 python3 -m backend.app --deploy examples/deploy.json 使用相同请求。严格四个键 config、radio、steps、fault_step。前两个沿用 W01 和 W03，radio.failed 是全程统一的故障机，空串代表无故障部署对照。1 ≤ fault_step ≤ steps ≤ 600，均为整数。拒绝自带坐标、动作或策略代码。第 fault_step 帧开始停用该机的电台，首次新位置出现在下一帧。无故障时以相同步号启动部署。
+
+响应含 schema、request、step_ms=500 和 runs，固定次序 fixed、greedy、cooperative。每组有 policy、series 和 summary。每个序列含 0 到 steps 共 steps+1 行。每行含 step、served（有效人数）、retained（故障前有效用户中当前仍有效的人数）、access、online、sum_mbps、distance_m（累计三维航程）、holds（累计保护机步）。汇总含 baseline、target、at_fault、end_served、end_retained、minimum、average_pct（事件帧至结束逐帧有效覆盖率算术均值）、distance_m、holds、state、recovery_s、end_ok。人数分母为全部地面用户，留存阈值只看原用户组。
+
+state 可取 recovered、not_recovered、no_drop、no_baseline、no_fault。仅 recovered 有 recovery_s，等于确认帧与故障帧之差乘 0.5 秒。end_ok 表示末帧原用户留存达标，基线为空时为 null。无用户 average_pct 为 null。无故障时仍可观察部署代价。
+
+实验 JSON 存请求和三组序列，浏览器导入时按请求重算，不接受未核对的坐标或伪造结果。浮点字段允许 0.000001 的绝对差。CLI 也可接收完整实验并核对。每机逐步坐标可从实验页另存。W04 不改变前三个 schema 的含义。
+
+指标 CSV 首行依次为 policy、step、time_s、failed、served、retained、access、online、sum_mbps、distance_m、holds。轨迹 CSV 前四列相同，再记录 id、x_cm、y_cm、z_cm、vx_cm_step、vy_cm_step、vz_cm_step、hold。速度是每步实际位移，hold 为空表示无保护拦截。两表的 failed 在事件前为空。按策略、步号、机号的稳定顺序输出，UTF-8、逗号分隔。JSON 配置是 CSV 的复算依据。保留相同文件名前缀，三者后缀分别为 .json、-metrics.csv、-trace.csv。

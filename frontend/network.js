@@ -24,7 +24,7 @@
     const unit=side/(100*config.size),dx=side/grid.length;
     function label(s,x,y,color='#a5bdcc',size=11,align='left',bold=false){
       g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';
-      g.font=(bold?'bold ':'')+size+'px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+      g.font=(bold?'bold ':'')+size+'px -apple-system, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif';
       g.fillText(s,x,y);
     }
     function line(a,b,color,width=1,dash=[]){
@@ -265,7 +265,7 @@
       $('timeline').value=player.history().frames.length-1;$('timeline').oninput();
       $('network').click();
     }
-    return {active:()=>visible,resetWorld,draw,hide,shot,restore};
+    return {params:()=>({...r}),active:()=>visible,resetWorld,draw,hide,shot,restore};
   }
   Object.assign(S,{networkPanel,radioMap:map});
 })(globalThis.Swarm);

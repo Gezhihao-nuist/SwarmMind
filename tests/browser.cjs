@@ -69,6 +69,31 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
    assert.equal(await p.locator('#time').textContent(),'0.0 s');
    await p.locator('#orbit').click();
    assert(await p.locator('#networkPane').isHidden());
+   await p.locator('#deployTab').click();
+   await p.getByText('已完成三组对照',{exact:true}).waitFor();
+   assert.equal(await p.locator('#dLive').textContent(),'59 / 60');
+   await p.screenshot({path:'runs/deploy.png'});
+   await p.locator('#dJump').click();
+   assert.equal(await p.locator('#dLive').textContent(),'0 / 60');
+   await p.locator('#dPrev').click();
+   assert.equal(await p.locator('#dLive').textContent(),'60 / 60');
+   await p.locator('#dPolicy1').click();
+   assert.equal(await p.locator('#dTime').textContent(),'4.5 s');
+   await p.locator('#dVerify').click();
+   await p.getByText('三组实验与 Python 逐帧一致',{exact:true}).waitFor({timeout:30000});
+   for(const [id,name] of [['dJson','deploy.json'],['dCsv','metrics.csv'],['dTrace','agents.csv']]){
+     const event=p.waitForEvent('download');await p.locator('#'+id).click();
+     await (await event).saveAs('runs/'+name);
+   }
+   for(const [name,length,cols] of [['metrics',364,11],['agents',3631,12]]){
+     const lines=fs.readFileSync('runs/'+name+'.csv','utf8').trim().split('\n');
+     assert.equal(lines.length,length);
+     assert(lines.every(l=>l.split(',').length===cols));
+   }
+   await p.locator('#file').setInputFiles('runs/deploy.json');
+   await p.getByText('已核对并导入三组实验',{exact:true}).waitFor();
+   await p.locator('#dExit').click();
+   assert.equal(await p.locator('#time').textContent(),'0.0 s');
    assert.deepEqual(errors,[]);console.log('HTTP browser smoke PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

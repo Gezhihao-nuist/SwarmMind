@@ -47,6 +47,7 @@ def main():
         run('cross',['node','tests/cross.cjs'])
         run('motion',['node','tests/motion.cjs'])
         run('radio',['node','tests/radio.cjs'])
+        run('deploy',['node','tests/deploy.cjs'])
         if args.ui:
             run('ui',['node','tests/ui.cjs'])
     else:

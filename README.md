@@ -1,10 +1,21 @@
-# SwarmMind 群智　应急通信仿真 0.3.0-rc.1
+# SwarmMind 群智　应急通信仿真 0.4.0-rc.1
 
 **课题**　基于无人机集群的应急通信网络自适应部署与仿真系统设计
 
-**阶段**　W03 无线通信网络 · 发布候选 · 纯软件仿真 · 2026-12-28
+**阶段**　W04 故障后局部协同部署 · 发布候选 · 纯软件仿真 · 2026-12-28
 
-## 一分钟演示通信中断
+## 一分钟演示协同部署
+
+1. 在完整工程中双击 [启动.html](启动.html)，点 **协同部署**。默认使用竹林、种子 2026、10 架无人机和 60 位用户。三种策略从相同初始位置起算，沿用通信页参数，主场景会暂停。未指定故障时优先选初态的关键中继，没有关键中继时选 U01。可手动改成无故障。
+2. 默认显示第 120 步的回传协同结果。点 **事件帧**，U02 在第 10 步关闭，无人能连到网关。退一步可看到故障前的 60 人。按 **回放** 或拖动时间轴，点右侧任一策略可在同一时刻比较地图。
+3. 第 18 步协同组确认恢复，距故障 4.0 秒。局部贪心也曾恢复，但到第 120 步仅剩 15 人。协同组此时为 59 人。恢复判据为原用户连续 3 帧留存至少九成，默认门槛 54 人。表中平均覆盖按事件帧至末帧的全部用户计算。
+4. **实验 JSON** 可复算和重新导入。**指标 CSV** 供作图，**轨迹 CSV** 记录每机位置、速度和停步原因。服务模式可点 **后端复算**。离开实验页前先导出，返回时原场景的时间轴不变。直接导入 [默认完整实验](evidence/W04/default.json) 可重现本例。
+
+![三组同场景末帧及随时间变化的覆盖率](evidence/W04/comparison.png)
+
+[16 组实验及失败分析](EXPERIMENTS.md) · [部署模型](MATHEMATICAL_MODELS.md) · [浏览器实测](evidence/W04/browser.md) · [验收表](docs/ACCEPTANCE.md)
+
+## 通信中断的单帧检查
 
 1. 双击 [启动.html](启动.html)，点顶部 **通信**。使用默认竹林、种子 2026、第 0 步。若面板折叠，点左上角面板按钮。正常时 60 人都可达网关。选中 P001 可追踪下行路径 GW → U02 → U01 → P001。
 2. 点左侧 **断开关键中继 U02**。接入覆盖仍有 98.3%，有效覆盖降到 0%。59 名用户成为孤岛，另外 1 人信号未达标。点 **恢复通信** 后同帧回到 60 人。关闭的是电台，飞行轨迹保持不变。
@@ -39,6 +50,10 @@ python3 -m backend.app --verify examples/bamboo-2026.json
 python3 -m backend.app --simulate examples/patrol.json > my-trace.json
 python3 -m backend.app --radio examples/radio.json > my-radio.json
 python3 -m backend.app --radio evidence/W03/browser-radio.json
+python3 -m backend.app --deploy examples/deploy.json > my-deploy.json
+python3 -m backend.app --deploy my-deploy.json
+python3 ops/verify_deploy_exports.py
+python3 ops/audit_deploy.py > my-audit.json
 python3 -m backend.app --open
 python3 ops/verify.py
 ```
@@ -51,13 +66,13 @@ python3 ops/verify.py
 |---|---|
 | 产品与验收 | [需求](PROJECT_REQUIREMENTS.md)、[里程碑](ROADMAP.md)、[待办](TODO.md) |
 | 架构 | [系统边界](ARCHITECTURE.md)、[决策及取舍](docs/DECISIONS.md)、[接口](docs/API.md) |
-| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback、radio、network |
+| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback、radio、network、deploy、trials |
 | 后端 | backend/app.py，提供 CLI、开发服务、数据校验 |
-| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、algorithms/radio.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
+| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、algorithms/radio.py、algorithms/deploy.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
 | 测试 | tests、examples、[实验记录](EXPERIMENTS.md)、[验收单](docs/ACCEPTANCE.md)、evidence 原始输出 |
 | 运维 | ops、.github/workflows/check.yml、[研发规范](CONTRIBUTING.md) |
 | 追溯 | [开发日志](DEVELOPMENT_LOG.md)、[变更记录](CHANGELOG.md)、Git 提交及标签 |
 
 ## 使用边界
 
-本版计算给定位置下的理想下行通信，尚无自动部署和故障自愈。采用接入、回传分频且各自全网分时的假设，速率为理论估算；无实测无线校准、分组仿真、实飞或 AI 训练。默认参数用于构造可解释的单点断网。单机决策仍只读取 W02 局部几何观测。运行使用 WebGL 2 或 CPU、原生 JavaScript 和可选 Python 标准库。Mac 本机数值、浏览器与 MATLAB 复核已完成，W03 的 Windows 验收待做。
+本版验证静态用户、单个持续故障下的局部启发式部署。协同组使用可达邻居的广播，假设低速信标接收门限比业务低 6 dB。取消这一假设后，5 组明显受损样本均未确认恢复。所有数据来自软件仿真，尚无信道实测、协议开销、实飞或 AI 训练。Mac 浏览器和数值检查已完成，W04 的 Windows 实机及跨机互换待验。

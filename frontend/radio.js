@@ -46,7 +46,7 @@
         noise_dbm:q(n),snr_db:q(rx-n),sinr_db:q(sinr),capacity_mbps:q(bw*Math.log2(1+10**(sinr/10)))};
     };
   }
-  function topology(radios,blocks,r){
+  function topology(radios,blocks,r,brief){
     const edges=[],adj=new Map(radios.map(a=>[a[0],[]])),cap=new Map(),relay=band(r,true);
     for(let i=0;i<radios.length;i++)for(let j=i+1;j<radios.length;j++){
       const x=radios[i],y=radios[j],a=x[0],b=y[0];
@@ -66,6 +66,7 @@
       }
       routes.delete('GW');return routes;
     }
+    if(brief)return {online:paths(r.failed),links:edges,cap};
     const base=paths(''),online=r.failed?paths(r.failed):base;
     let critical=null;
     for(const [id,neighbors] of adj){
@@ -75,12 +76,12 @@
     }
     return {base,online,critical,links:edges,cap};
   }
-  function radioFrame(world,mode,steps,r){
+  function radioFrame(world,mode,steps,r,brief=false){
     const {nodes,config,objects,heights}=world;
     const drones=nodes.slice(1,1+config.drones),points=nodes.slice(1+config.drones);
     checkRadio(r,drones);
     const blocks=objects.filter(o=>o[0]==='block'),accessLink=band(r,false);
-    const {online,base,critical,links,cap}=topology([nodes[0],...drones],blocks,r);
+    const {online,base,critical,links,cap}=topology([nodes[0],...drones],blocks,r,brief);
     const factor=10**(r.building_db/10),active=drones.filter(d=>d[0]!==r.failed);
     const choose=(point,all,paths)=>{
       let best=null,probe=null;
@@ -123,6 +124,7 @@
       return {users,stats};
     }
     const {users,stats}=service(active,online);
+    if(brief)return {stats,users};
     const reference=r.failed?service(drones,base).stats:stats;
     const routes=Object.fromEntries(drones.map(([id])=>[id,online.get(id)||null]));
     const side=config.size*100,grid=[],N=40;
@@ -160,5 +162,9 @@
     if(!sameRadio(data,radioFrame(scene,mode,steps,radio)))throw Error('通信快照与复算不一致');
     return sim;
   }
-  Object.assign(S,{radioDefaults,checkRadio,radioFrame,sameRadio,restoreRadio});
+  function relayProbe(objects,r){
+    const blocks=objects.filter(o=>o[0]==='block'),relay=band(r,true);
+    return (a,b)=>relay(squared(a,b),intersects(a,b,blocks)).sinr_db;
+  }
+  Object.assign(S,{relayProbe,radioDefaults,checkRadio,radioFrame,sameRadio,restoreRadio});
 })(globalThis.Swarm);
