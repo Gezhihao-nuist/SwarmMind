@@ -103,7 +103,7 @@
       const {world}=sim;
       return {...world,nodes:[world.nodes[0],...frame(),...world.nodes.slice(1+frame().length)]};
     }
-    return {load,info,scene,history:()=>({frames:sim.frames,cursor})};
+    return {load,info,scene,stop(){pause();refresh();},history:()=>({frames:sim.frames,cursor,mode:sim.mode})};
   }
   // Never trust imported states. Recreate all steps before switching the active experiment.
   async function restoreTrace(data){

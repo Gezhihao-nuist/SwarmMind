@@ -12,3 +12,13 @@
 | [MDN WebGL2](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext)、[整数乘法](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/imul)、[Canvas 像素输出](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/putImageData) | 浏览器接口依据。实际双端兼容性需通过测试确认。 |
 
 运行时使用浏览器原生 API 和 Python 标准库，无第三方脚本下载。可选开发检查使用 Node、@napi-rs/canvas、Playwright 和 CI 运行器，不随发布包分发其二进制。第三方接入必须重新核验许可证、来源和版本。自有源码发布许可留待学生及学校确定。
+
+## W03 核算依据　2026-12-28
+
+| 依据 | 采用部分与项目自行设定的边界 |
+|---|---|
+| [ITU-R P.525-5 (11/2024)](https://www.itu.int/rec/R-REC-P.525-5-202411-I/en) | 自由空间基本传输损耗，按波长和距离计算。1 m 数值截断、建筑盒相交和 12 dB 余量属本项目假设。 |
+| [NIST 玻尔兹曼常数](https://physics.nist.gov/cuu/Constants/Value/k.html) | 热噪声常数。温度、噪声系数、带宽和外部干扰均为实验变量或固定假设。 |
+| [Tse 与 Viswanath，第 5 章式 5.105](https://web.stanford.edu/~dntse/papers/main.pdf#page=250) | 连续时间加性白高斯噪声信道的容量表达式。将外部干扰视作等效噪声、全网时分和公平分配均为项目推演。 |
+
+不从实验演习、网络宣传或实物无人机规格推断本项目的覆盖半径。这些公式提供解析基准，不提供模型的实地有效性。MATLAB 脚本仅用基础数值运算，未复制其他仓库源码。

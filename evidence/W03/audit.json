@@ -1,0 +1,1096 @@
+{
+  "schema": "swarmmind.radio.audit/1",
+  "parameters": {
+    "access_dbm": 0,
+    "backhaul_dbm": 10,
+    "min_access_db": 24,
+    "min_backhaul_db": 23,
+    "interference_dbm": null,
+    "building_db": 12,
+    "failed": ""
+  },
+  "curve": [
+    [
+      1,
+      0,
+      40.052008,
+      -40.052008,
+      -96.975187,
+      56.923179,
+      189.094737
+    ],
+    [
+      1,
+      1,
+      47.716343,
+      -37.716343,
+      -93.964887,
+      56.248544,
+      373.707307
+    ],
+    [
+      10,
+      0,
+      60.052008,
+      -60.052008,
+      -96.975187,
+      36.923179,
+      122.659076
+    ],
+    [
+      10,
+      1,
+      67.716343,
+      -57.716343,
+      -93.964887,
+      36.248544,
+      240.836958
+    ],
+    [
+      40,
+      0,
+      72.093208,
+      -72.093208,
+      -96.975187,
+      24.881979,
+      82.702949
+    ],
+    [
+      40,
+      1,
+      79.757543,
+      -69.757543,
+      -93.964887,
+      24.207344,
+      160.939421
+    ],
+    [
+      80,
+      0,
+      78.113808,
+      -78.113808,
+      -96.975187,
+      18.861379,
+      62.842453
+    ],
+    [
+      80,
+      1,
+      85.778143,
+      -75.778143,
+      -93.964887,
+      18.186744,
+      121.264879
+    ],
+    [
+      100,
+      0,
+      80.052008,
+      -80.052008,
+      -96.975187,
+      16.923179,
+      56.507641
+    ],
+    [
+      100,
+      1,
+      87.716343,
+      -77.716343,
+      -93.964887,
+      16.248544,
+      108.629462
+    ],
+    [
+      200,
+      0,
+      86.072608,
+      -86.072608,
+      -96.975187,
+      10.902579,
+      37.344383
+    ],
+    [
+      200,
+      1,
+      93.736943,
+      -83.736943,
+      -93.964887,
+      10.227944,
+      70.568624
+    ]
+  ],
+  "chain": [
+    {
+      "stats": {
+        "total": 1,
+        "online": 2,
+        "served": 1,
+        "isolated": 0,
+        "access": 1,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 80.469711,
+        "sum_mbps": 80.469711,
+        "bottleneck": "backhaul"
+      },
+      "reference": {
+        "total": 1,
+        "online": 2,
+        "served": 1,
+        "isolated": 0,
+        "access": 1,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 80.469711,
+        "sum_mbps": 80.469711,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U01",
+        "lost": 1
+      },
+      "routes": {
+        "U01": [
+          "U01",
+          "GW"
+        ],
+        "U02": [
+          "U02",
+          "U01",
+          "GW"
+        ]
+      },
+      "users": [
+        {
+          "id": "P001",
+          "status": "served",
+          "via": "U02",
+          "budget": {
+            "distance_m": 18.5,
+            "blocked": false,
+            "loss_db": 65.395443,
+            "rx_dbm": -65.395443,
+            "noise_dbm": -96.975187,
+            "snr_db": 31.579745,
+            "sinr_db": 31.579745,
+            "capacity_mbps": 104.915665
+          }
+        }
+      ],
+      "links": [
+        {
+          "a": "GW",
+          "b": "U01",
+          "distance_m": 40.0,
+          "blocked": false,
+          "loss_db": 79.757543,
+          "rx_dbm": -69.757543,
+          "noise_dbm": -93.964887,
+          "snr_db": 24.207344,
+          "sinr_db": 24.207344,
+          "capacity_mbps": 160.939421
+        },
+        {
+          "a": "U01",
+          "b": "U02",
+          "distance_m": 40.0,
+          "blocked": false,
+          "loss_db": 79.757543,
+          "rx_dbm": -69.757543,
+          "noise_dbm": -93.964887,
+          "snr_db": 24.207344,
+          "sinr_db": 24.207344,
+          "capacity_mbps": 160.939421
+        }
+      ]
+    },
+    {
+      "stats": {
+        "total": 1,
+        "online": 0,
+        "served": 0,
+        "isolated": 1,
+        "access": 1,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      },
+      "reference": {
+        "total": 1,
+        "online": 2,
+        "served": 1,
+        "isolated": 0,
+        "access": 1,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 80.469711,
+        "sum_mbps": 80.469711,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U01",
+        "lost": 1
+      },
+      "routes": {
+        "U01": null,
+        "U02": null
+      },
+      "users": [
+        {
+          "id": "P001",
+          "status": "isolated",
+          "via": "U02",
+          "budget": {
+            "distance_m": 18.5,
+            "blocked": false,
+            "loss_db": 65.395443,
+            "rx_dbm": -65.395443,
+            "noise_dbm": -96.975187,
+            "snr_db": 31.579745,
+            "sinr_db": 31.579745,
+            "capacity_mbps": 104.915665
+          }
+        }
+      ],
+      "links": []
+    }
+  ],
+  "scenes": [
+    {
+      "config": {
+        "kind": "bamboo",
+        "seed": 2026,
+        "size": 120,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 0,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 60,
+        "isolated": 0,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 1.159573,
+        "sum_mbps": 69.574394,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 9
+      },
+      "failure": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 59,
+        "access": 59,
+        "outage": 1,
+        "access_pct": 98.333333,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "config": {
+        "kind": "bamboo",
+        "seed": 2026,
+        "size": 120,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 12,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 60,
+        "isolated": 0,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 1.273583,
+        "sum_mbps": 76.414996,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U08",
+        "lost": 1
+      },
+      "failure": {
+        "total": 60,
+        "online": 8,
+        "served": 53,
+        "isolated": 4,
+        "access": 57,
+        "outage": 3,
+        "access_pct": 95.0,
+        "coverage_pct": 88.333333,
+        "share_mbps": 1.66715,
+        "sum_mbps": 88.358968,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "config": {
+        "kind": "bamboo",
+        "seed": 2026,
+        "size": 120,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 60,
+      "normal": {
+        "total": 60,
+        "online": 1,
+        "served": 15,
+        "isolated": 45,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 25.0,
+        "share_mbps": 5.960228,
+        "sum_mbps": 89.403422,
+        "bottleneck": "access"
+      },
+      "critical": null
+    },
+    {
+      "config": {
+        "kind": "bamboo",
+        "seed": 2026,
+        "size": 120,
+        "relief": 12,
+        "density": 64,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 120,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 60,
+        "isolated": 0,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 1.193215,
+        "sum_mbps": 71.592918,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U08",
+        "lost": 1
+      },
+      "failure": {
+        "total": 60,
+        "online": 8,
+        "served": 51,
+        "isolated": 7,
+        "access": 58,
+        "outage": 2,
+        "access_pct": 96.666667,
+        "coverage_pct": 85.0,
+        "share_mbps": 1.700732,
+        "sum_mbps": 86.737356,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 0,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 60,
+        "isolated": 0,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 1.143005,
+        "sum_mbps": 68.580273,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 9
+      },
+      "failure": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 59,
+        "access": 59,
+        "outage": 1,
+        "access_pct": 98.333333,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 12,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 60,
+        "isolated": 0,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 1.410164,
+        "sum_mbps": 84.609811,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U08",
+        "lost": 1
+      },
+      "failure": {
+        "total": 60,
+        "online": 8,
+        "served": 53,
+        "isolated": 5,
+        "access": 58,
+        "outage": 2,
+        "access_pct": 96.666667,
+        "coverage_pct": 88.333333,
+        "share_mbps": 1.772481,
+        "sum_mbps": 93.941491,
+        "bottleneck": "access"
+      }
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 60,
+      "normal": {
+        "total": 60,
+        "online": 1,
+        "served": 15,
+        "isolated": 45,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 25.0,
+        "share_mbps": 6.016568,
+        "sum_mbps": 90.248522,
+        "bottleneck": "access"
+      },
+      "critical": null
+    },
+    {
+      "config": {
+        "kind": "plain",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 24,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 120,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 60,
+        "isolated": 0,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 1.240397,
+        "sum_mbps": 74.42381,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U08",
+        "lost": 1
+      },
+      "failure": {
+        "total": 60,
+        "online": 8,
+        "served": 53,
+        "isolated": 6,
+        "access": 59,
+        "outage": 1,
+        "access_pct": 98.333333,
+        "coverage_pct": 88.333333,
+        "share_mbps": 1.686561,
+        "sum_mbps": 89.38773,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "config": {
+        "kind": "city",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 0,
+      "normal": {
+        "total": 60,
+        "online": 4,
+        "served": 26,
+        "isolated": 18,
+        "access": 44,
+        "outage": 16,
+        "access_pct": 73.333333,
+        "coverage_pct": 43.333333,
+        "share_mbps": 3.142347,
+        "sum_mbps": 81.701018,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 3
+      },
+      "failure": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 34,
+        "access": 34,
+        "outage": 26,
+        "access_pct": 56.666667,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "config": {
+        "kind": "city",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 12,
+      "normal": {
+        "total": 60,
+        "online": 2,
+        "served": 16,
+        "isolated": 26,
+        "access": 42,
+        "outage": 18,
+        "access_pct": 70.0,
+        "coverage_pct": 26.666667,
+        "share_mbps": 5.777917,
+        "sum_mbps": 92.446666,
+        "bottleneck": "access"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 1
+      },
+      "failure": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 35,
+        "access": 35,
+        "outage": 25,
+        "access_pct": 58.333333,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "config": {
+        "kind": "city",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 60,
+      "normal": {
+        "total": 60,
+        "online": 1,
+        "served": 11,
+        "isolated": 32,
+        "access": 43,
+        "outage": 17,
+        "access_pct": 71.666667,
+        "coverage_pct": 18.333333,
+        "share_mbps": 8.202657,
+        "sum_mbps": 90.229224,
+        "bottleneck": "access"
+      },
+      "critical": null
+    },
+    {
+      "config": {
+        "kind": "city",
+        "seed": 2026,
+        "size": 120,
+        "relief": 2,
+        "density": 75,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 120,
+      "normal": {
+        "total": 60,
+        "online": 9,
+        "served": 36,
+        "isolated": 3,
+        "access": 39,
+        "outage": 21,
+        "access_pct": 65.0,
+        "coverage_pct": 60.0,
+        "share_mbps": 2.3605,
+        "sum_mbps": 84.978011,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 7
+      },
+      "failure": {
+        "total": 60,
+        "online": 1,
+        "served": 11,
+        "isolated": 25,
+        "access": 36,
+        "outage": 24,
+        "access_pct": 60.0,
+        "coverage_pct": 18.333333,
+        "share_mbps": 8.061884,
+        "sum_mbps": 88.680719,
+        "bottleneck": "access"
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "seed": 2026,
+        "size": 120,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 0,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 60,
+        "isolated": 0,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 100.0,
+        "share_mbps": 0.756629,
+        "sum_mbps": 45.397728,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 9
+      },
+      "failure": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 57,
+        "access": 57,
+        "outage": 3,
+        "access_pct": 95.0,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "seed": 2026,
+        "size": 120,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 12,
+      "normal": {
+        "total": 60,
+        "online": 7,
+        "served": 51,
+        "isolated": 9,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 85.0,
+        "share_mbps": 1.457405,
+        "sum_mbps": 74.327677,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U03",
+        "lost": 2
+      },
+      "failure": {
+        "total": 60,
+        "online": 4,
+        "served": 41,
+        "isolated": 19,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 68.333333,
+        "share_mbps": 2.334794,
+        "sum_mbps": 95.726551,
+        "bottleneck": "access"
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "seed": 2026,
+        "size": 120,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 60,
+      "normal": {
+        "total": 60,
+        "online": 9,
+        "served": 59,
+        "isolated": 1,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 98.333333,
+        "share_mbps": 0.930288,
+        "sum_mbps": 54.886976,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 8
+      },
+      "failure": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 58,
+        "access": 58,
+        "outage": 2,
+        "access_pct": 96.666667,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "config": {
+        "kind": "hills",
+        "seed": 2026,
+        "size": 120,
+        "relief": 29,
+        "density": 53,
+        "drones": 10,
+        "users": 60
+      },
+      "steps": 120,
+      "normal": {
+        "total": 60,
+        "online": 10,
+        "served": 58,
+        "isolated": 0,
+        "access": 58,
+        "outage": 2,
+        "access_pct": 96.666667,
+        "coverage_pct": 96.666667,
+        "share_mbps": 1.206448,
+        "sum_mbps": 69.974005,
+        "bottleneck": "backhaul"
+      },
+      "critical": {
+        "id": "U02",
+        "lost": 9
+      },
+      "failure": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 55,
+        "access": 55,
+        "outage": 5,
+        "access_pct": 91.666667,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    }
+  ],
+  "city_sweep": [
+    {
+      "loss_db": 0,
+      "interference_dbm": null,
+      "stats": {
+        "total": 60,
+        "online": 8,
+        "served": 55,
+        "isolated": 5,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 91.666667,
+        "share_mbps": 1.464178,
+        "sum_mbps": 80.52978,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "loss_db": 0,
+      "interference_dbm": -105,
+      "stats": {
+        "total": 60,
+        "online": 8,
+        "served": 53,
+        "isolated": 7,
+        "access": 60,
+        "outage": 0,
+        "access_pct": 100.0,
+        "coverage_pct": 88.333333,
+        "share_mbps": 1.495978,
+        "sum_mbps": 79.286846,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "loss_db": 0,
+      "interference_dbm": -95,
+      "stats": {
+        "total": 60,
+        "online": 5,
+        "served": 21,
+        "isolated": 20,
+        "access": 41,
+        "outage": 19,
+        "access_pct": 68.333333,
+        "coverage_pct": 35.0,
+        "share_mbps": 4.03787,
+        "sum_mbps": 84.795275,
+        "bottleneck": "access"
+      }
+    },
+    {
+      "loss_db": 0,
+      "interference_dbm": -85,
+      "stats": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 0,
+        "access": 0,
+        "outage": 60,
+        "access_pct": 0.0,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "loss_db": 12,
+      "interference_dbm": null,
+      "stats": {
+        "total": 60,
+        "online": 4,
+        "served": 26,
+        "isolated": 18,
+        "access": 44,
+        "outage": 16,
+        "access_pct": 73.333333,
+        "coverage_pct": 43.333333,
+        "share_mbps": 3.142347,
+        "sum_mbps": 81.701018,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "loss_db": 12,
+      "interference_dbm": -105,
+      "stats": {
+        "total": 60,
+        "online": 4,
+        "served": 26,
+        "isolated": 17,
+        "access": 43,
+        "outage": 17,
+        "access_pct": 71.666667,
+        "coverage_pct": 43.333333,
+        "share_mbps": 3.103568,
+        "sum_mbps": 80.692764,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "loss_db": 12,
+      "interference_dbm": -95,
+      "stats": {
+        "total": 60,
+        "online": 1,
+        "served": 10,
+        "isolated": 18,
+        "access": 28,
+        "outage": 32,
+        "access_pct": 46.666667,
+        "coverage_pct": 16.666667,
+        "share_mbps": 8.554896,
+        "sum_mbps": 85.548957,
+        "bottleneck": "access"
+      }
+    },
+    {
+      "loss_db": 12,
+      "interference_dbm": -85,
+      "stats": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 0,
+        "access": 0,
+        "outage": 60,
+        "access_pct": 0.0,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    },
+    {
+      "loss_db": 24,
+      "interference_dbm": null,
+      "stats": {
+        "total": 60,
+        "online": 4,
+        "served": 26,
+        "isolated": 18,
+        "access": 44,
+        "outage": 16,
+        "access_pct": 73.333333,
+        "coverage_pct": 43.333333,
+        "share_mbps": 3.142347,
+        "sum_mbps": 81.701018,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "loss_db": 24,
+      "interference_dbm": -105,
+      "stats": {
+        "total": 60,
+        "online": 4,
+        "served": 26,
+        "isolated": 17,
+        "access": 43,
+        "outage": 17,
+        "access_pct": 71.666667,
+        "coverage_pct": 43.333333,
+        "share_mbps": 3.103568,
+        "sum_mbps": 80.692764,
+        "bottleneck": "backhaul"
+      }
+    },
+    {
+      "loss_db": 24,
+      "interference_dbm": -95,
+      "stats": {
+        "total": 60,
+        "online": 1,
+        "served": 10,
+        "isolated": 18,
+        "access": 28,
+        "outage": 32,
+        "access_pct": 46.666667,
+        "coverage_pct": 16.666667,
+        "share_mbps": 8.554896,
+        "sum_mbps": 85.548957,
+        "bottleneck": "access"
+      }
+    },
+    {
+      "loss_db": 24,
+      "interference_dbm": -85,
+      "stats": {
+        "total": 60,
+        "online": 0,
+        "served": 0,
+        "isolated": 0,
+        "access": 0,
+        "outage": 60,
+        "access_pct": 0.0,
+        "coverage_pct": 0.0,
+        "share_mbps": 0.0,
+        "sum_mbps": 0.0,
+        "bottleneck": "none"
+      }
+    }
+  ]
+}

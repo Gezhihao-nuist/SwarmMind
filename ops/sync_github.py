@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OWNER = "Gezhihao-nuist"
 REPO = OWNER + "/SwarmMind"
 URL = "https://github.com/" + REPO + ".git"
-TAGS = ["refs/tags/v0.1.0-rc.1", "refs/tags/v0.2.0-rc.1"]
+TAGS = ["refs/tags/v0.1.0-rc.1", "refs/tags/v0.2.0-rc.1", "refs/tags/v0.3.0-rc.1"]
 MAIN = "refs/heads/main"
 ENV = dict(os.environ, GH_HOST="github.com", GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1")
 
@@ -73,7 +73,7 @@ def sync():
     after = remote()
     if any(after.get(ref) != sha for ref, sha in expected.items()):
         raise RuntimeError("远端校验失败，请检查各引用。")
-    print("已核对 main 和两个标签", expected[MAIN], "https://github.com/"+REPO)
+    print("已核对 main 和三个标签", expected[MAIN], "https://github.com/"+REPO)
 
 
 if __name__ == "__main__":

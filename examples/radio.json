@@ -1,0 +1,10 @@
+{
+  "config": {"kind":"bamboo","size":120,"seed":2026,"relief":12,"density":64,"drones":10,"users":60},
+  "mode": "patrol",
+  "steps": 0,
+  "radio": {
+    "access_dbm": 0, "backhaul_dbm": 10,
+    "min_access_db": 24, "min_backhaul_db": 23,
+    "interference_dbm": null, "building_db": 12, "failed": "U02"
+  }
+}

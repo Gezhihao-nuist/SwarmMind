@@ -42,6 +42,33 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
    await p.waitForFunction(()=>document.querySelector('#name').textContent==='竹林山谷');
    await ready();await p.setViewportSize({width:1280,height:720});
    await p.screenshot({path:'runs/import.png'});
+   await p.locator('#network').click();
+   await p.getByText('60 / 60 人可达网关').waitFor();
+   await p.screenshot({path:'runs/network.png'});
+   await p.locator('#cut').click();
+   await p.getByText('0 / 60 人可达网关',{exact:true}).waitFor();
+   assert.equal(await p.locator('#accessPct').textContent(),'98.3%');
+   await p.screenshot({path:'runs/fault.png'});
+   await p.locator('#radioCheck').click();
+   await p.getByText(/通信与 Python 一致/).waitFor({timeout:10000});
+   for(const [id,name] of [['radioJson','radio.json'],['radioCsv','users.csv']]){
+     const download=p.waitForEvent('download');await p.locator('#'+id).click();
+     await (await download).saveAs('runs/'+name);
+   }
+   const radio=JSON.parse(fs.readFileSync('runs/radio.json','utf8'));
+   assert.equal(radio.stats.isolated,59);
+   assert.equal(fs.readFileSync('runs/users.csv','utf8').trim().split('\n').length,61);
+   await p.locator('#restoreRadio').click();
+   await p.getByText('60 / 60 人可达网关').waitFor();
+   await p.locator('#single').click();
+   await p.locator('#radioCheck').click();
+   await p.getByText('第 1 步通信与 Python 一致').waitFor({timeout:10000});
+   await p.locator('#file').setInputFiles('runs/radio.json');
+   await p.getByText('已核对第 0 步通信快照').waitFor();
+   assert.equal(await p.locator('#failed').inputValue(),'U02');
+   assert.equal(await p.locator('#time').textContent(),'0.0 s');
+   await p.locator('#orbit').click();
+   assert(await p.locator('#networkPane').isHidden());
    assert.deepEqual(errors,[]);console.log('HTTP browser smoke PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

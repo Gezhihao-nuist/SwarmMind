@@ -20,13 +20,19 @@
 4. 按 docs/ACCEPTANCE.md 复核。CI 在仓库配置了 macOS 和 Windows 作业，只有在用户自行决定接入 GitHub 等运行环境后才会执行。远端执行结果以 Actions 作业日志为准。
 5. 发布前查看 git status、git log、测试报告、已知问题。发布候选可带明确未验项；正式版要求双机实测、场景互换和图像检查均通过。构建物从干净的 Git 提交产生。每次追加日志，不覆盖先前的实验结果。
 
-## W02 私有同步
+## 私有同步
 
-目标为 GitHub 个人账号 Gezhihao-nuist 名下的 SwarmMind。原始 main、两个发布标签和项目作者标识一起保留。无需向任何人发出邀请。该命令不会改动仓库成员、改写历史、将代码公开或读取令牌内容。首次推送包含 .github/workflows/check.yml，可能触发两平台 CI。私有仓库的 Actions 运行按账号设置计量。
+目标为 GitHub 个人账号 Gezhihao-nuist 名下的 SwarmMind。原始 main、三个发布标签和项目作者标识一起保留。无需向任何人发出邀请。该命令不会改动仓库成员、改写历史、将代码公开或读取令牌内容。首次推送包含 .github/workflows/check.yml，可能触发两平台 CI。私有仓库的 Actions 运行按账号设置计量。
 
 需要包含 .git 的完整项目、Git 和官方 GitHub CLI（https://cli.github.com/）。在本机使用本人账号进行浏览器授权，已授权且有 workflow 写权限可跳过登录命令。不要把口令、验证码或令牌贴入聊天或项目。
 
     gh auth login --hostname github.com --web --git-protocol https --scopes workflow
     python3 ops/sync_github.py
 
-Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送三个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。
+Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 当前身份及仓库属性。仅在 API 给出 404 时尝试新建私有库。非空仓库必须有本地可验证的祖先 main，标签不可冲突。一次原子推送四个引用，随后逐一比对远端 SHA。提示失败时先检查登录与网络、权限和远端历史，禁止强推。
+
+## W03 复算与回退
+
+- 运行 python3 -m backend.app --radio examples/radio.json，或把路径改为浏览器下载的整个通信快照。成功时输出完整重算结果，失败时返回非零状态。输出请写到新文件，不要覆盖输入。浏览器的通信复算超时为 90 s，极端样例推荐使用 CLI。
+- 运行 python3 ops/audit_radio.py 可重建实验。MATLAB 中从根目录执行 run('ops/audit_radio.m') 检查静态预算和两跳速率。MATLAB 仅用于独立复核，不是程序运行依赖。
+- 回退到 v0.2.0-rc.1 时，保留 W03 的快照并使用 W03 打开。既有 world 和 trace 样例可直接重用。脚本 ops/sync_github.py 随本版改为核对三个标签，推送前先复核个人账号、私有仓库和本地提交。

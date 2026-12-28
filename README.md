@@ -1,10 +1,22 @@
-# SwarmMind 群智　集群仿真 0.2.0-rc.1
+# SwarmMind 群智　应急通信仿真 0.3.0-rc.1
 
 **课题**　基于无人机集群的应急通信网络自适应部署与仿真系统设计
 
-**阶段**　W02 多智能体运动仿真 · 发布候选 · 纯软件仿真 · 2026-12-27
+**阶段**　W03 无线通信网络 · 发布候选 · 纯软件仿真 · 2026-12-28
 
-## 一分钟开始
+## 一分钟演示通信中断
+
+1. 双击 [启动.html](启动.html)，点顶部 **通信**。使用默认竹林、种子 2026、第 0 步。若面板折叠，点左上角面板按钮。正常时 60 人都可达网关。选中 P001 可追踪下行路径 GW → U02 → U01 → P001。
+2. 点左侧 **断开关键中继 U02**。接入覆盖仍有 98.3%，有效覆盖降到 0%。59 名用户成为孤岛，另外 1 人信号未达标。点 **恢复通信** 后同帧回到 60 人。关闭的是电台，飞行轨迹保持不变。
+3. 点击运行或单步，观察随位置变化的覆盖与路由。更改接入、回传功率与 SINR 门限会暂停当前帧。青蓝色由暗到亮表示有效接入余量增加，橙色为回传孤岛，暗红为盲区，深灰为建筑格。实线为网关路由树，黄色路径标出选中节点的路由，虚线是当前用户的接入或探测段。
+4. 左侧 **通信 JSON** 仅保存当前步的复算输入与网络结果。顶部导入会重建到该步并校验结果，未保存的后续轨迹会丢失。**用户 CSV** 可逐人分析，摄像机按钮保存覆盖图。右上“后端已核对”只代表初始场景。服务模式另点 **核对通信快照** 对比网络，底部“后端复算”只对比轨迹。
+5. 点透视或俯视返回场景设置。切换场景会清除故障，保留无线参数，可用通信页的恢复默认还原。导入 [已存故障样例](evidence/W03/browser-radio.json) 也可直接复现第二步。
+
+![城市第 0 步覆盖图](evidence/W03/city.png)
+
+[通信建模与手算](MATHEMATICAL_MODELS.md) · [三组对照实验](EXPERIMENTS.md) · [验收与复测](docs/ACCEPTANCE.md) · [通信数据契约](docs/API.md)
+
+## 场景和运动
 
 1. 在完整项目文件夹中双击 [启动.html](启动.html)。本地打开无需 npm、Python、联网或服务器。侧边栏可选竹林、平原、城市和丘陵。
 2. 输入种子 2026，调节边长、起伏、密度、无人机数和用户数。滑杆松开或输入框按 Enter 后重建。左键旋转，右键平移，滚轮缩放。俯视模式左键平移。点选无人机查看坐标，按 0 复位镜头。
@@ -13,7 +25,7 @@
 5. “导出场景”保存可复现的 JSON。把同一个 JSON 交给另一台设备打开的编辑器导入。相机按钮保存场景 PNG。“操作记录”可导出会话事件，刷新会清空未导出记录。日志不能作为场景导入。
 6. 可选 Python 服务模式使用根目录对应系统的启动器，或执行下方命令。右上角“后端已核对”表示场景已经与 Python 对比通过。点击底部“后端复算”可另行检查当前轨迹。
 
-**阅读图例**　青色四旋翼是无人机，橙色为本步受保护停步，金色虚线圈为所选机的同高感知范围，白点是用户，金色天线是网关。虚线只是标记到地面的垂线，没有计算无线链路。网格间距为边长的 1/12。图标不按实物比例绘制。竹林浅色带仅用于辨向。障碍物以场景数据为准。
+**阅读图例**　青色四旋翼是无人机，橙色为本步受保护停步，金色虚线圈为所选机的同高感知范围，白点是用户，金色天线是网关。虚线只是标记到地面的垂线，通信结果在单独视图中查看。网格间距为边长的 1/12。图标不按实物比例绘制。竹林浅色带仅用于辨向。障碍物以场景数据为准。
 
 ![默认场景离屏图](evidence/bamboo.png)
 
@@ -25,6 +37,8 @@
 python3 -m backend.app --generate --config examples/base.json > my-world.json
 python3 -m backend.app --verify examples/bamboo-2026.json
 python3 -m backend.app --simulate examples/patrol.json > my-trace.json
+python3 -m backend.app --radio examples/radio.json > my-radio.json
+python3 -m backend.app --radio evidence/W03/browser-radio.json
 python3 -m backend.app --open
 python3 ops/verify.py
 ```
@@ -37,13 +51,13 @@ python3 ops/verify.py
 |---|---|
 | 产品与验收 | [需求](PROJECT_REQUIREMENTS.md)、[里程碑](ROADMAP.md)、[待办](TODO.md) |
 | 架构 | [系统边界](ARCHITECTURE.md)、[决策及取舍](docs/DECISIONS.md)、[接口](docs/API.md) |
-| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback |
+| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback、radio、network |
 | 后端 | backend/app.py，提供 CLI、开发服务、数据校验 |
-| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
+| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、algorithms/radio.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
 | 测试 | tests、examples、[实验记录](EXPERIMENTS.md)、[验收单](docs/ACCEPTANCE.md)、evidence 原始输出 |
 | 运维 | ops、.github/workflows/check.yml、[研发规范](CONTRIBUTING.md) |
 | 追溯 | [开发日志](DEVELOPMENT_LOG.md)、[变更记录](CHANGELOG.md)、Git 提交及标签 |
 
 ## 使用边界
 
-当前可重建场景、执行局部巡航与定点悬停。平台统一裁决，单机独立提出动作。保护停步不等于碰撞，几何感知不等于通信。尚无无线覆盖计算、故障自愈或 AI 训练。当前实际技术栈为浏览器原生 WebGL 2 / CPU 三维渲染、JavaScript 和 Python 标准库。尚未引入 Vue、Three.js、FastAPI。macOS 数值与离屏检查、本机 HTTP 和 WebGL 2 浏览器抽查已做。Windows 实机与跨机交换仍须验收。禁止据本版截图推断应急通信性能。
+本版计算给定位置下的理想下行通信，尚无自动部署和故障自愈。采用接入、回传分频且各自全网分时的假设，速率为理论估算；无实测无线校准、分组仿真、实飞或 AI 训练。默认参数用于构造可解释的单点断网。单机决策仍只读取 W02 局部几何观测。运行使用 WebGL 2 或 CPU、原生 JavaScript 和可选 Python 标准库。Mac 本机数值、浏览器与 MATLAB 复核已完成，W03 的 Windows 验收待做。

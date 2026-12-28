@@ -37,3 +37,21 @@ POST /api/v1/simulate 与 python3 -m backend.app --simulate examples/patrol.json
 浏览器只在本地导入不超过 5 MB 的场景或轨迹，轨迹经相同配置重算并逐字段核对才可加载。当前轨迹编码对应 v0.2.0-rc.1 的运动逻辑。对比结果不能用于证明文件作者。切换策略、修改场景或归零会清空已生成的轨迹。导出的轨迹包括时间轴游标之后已经生成的帧，场景导出始终只有初态。
 
 开发接口 Simulation(world, mode).step(controller) 允许本地研究代码传入一个纯函数，输入为 Local 只读局部观测，输出为三个目标速度整数。默认策略由 mode 选择。自定义控制器不通过网络传输，跨端轨迹交换仅支持内置两策略。
+
+## W03　swarmmind.radio/1
+
+POST /api/v1/radio 或 python3 -m backend.app --radio examples/radio.json。输入严格为 config、mode、steps（沿用 W02，到目标帧为止）及 radio。服务重建运动后仅输出目标帧，拒绝客户端自带坐标。
+
+radio 所有键必填。access_dbm、backhaul_dbm 为各段发射功率整数 −20…30 dBm。min_access_db、min_backhaul_db 为各段 SINR 门限整数 −10…50 dB。interference_dbm 为每段独立的外部带内干扰总功率，null 或 −120…−50 的整数 dBm。building_db 为穿过建筑的单次总附加损耗整数 0…40 dB。failed 为空字符串或场景中的一个无人机 ID。完整示例见 examples/radio.json。
+
+响应包含 schema、request 及下列字段。JSON 小数最多六位，浮点比较允许绝对误差 0.000001。所有 ID 沿用世界契约。
+
+- stats 含 total、access、served、isolated、outage 人数，online 为可到 GW 的无人机数。access_pct、coverage_pct 分母为 total，无用户时均为 null。share_mbps 为每个有效用户估计速率，sum_mbps 为总和，bottleneck 指示 access、backhaul 或 none。reference 为同帧无故障 stats。
+- critical 是无故障图中移除后使最多其他原在线无人机失联的节点 id 和 lost 数，无此节点为 null。只使用图连通性，非用户损失排名。
+- routes 按无人机 ID 给出从本机到 GW 的路径，失联或故障为 null。links 列出所有达标回传无向边（a、b）。链路预算包含距离 distance_m、总损耗 loss_db、接收 rx_dbm、噪声 noise_dbm、snr_db、sinr_db、capacity_mbps 和建筑相交 blocked。
+- users 每项含 id、status（served、isolated、outage）、via 和 budget。有效用户给出接入机及预算，孤岛或无信号时仅为最优探测对象，不代表已接入。无活动发射机时两者为 null。
+- grid 为 40×40 行列，按从南向北、从西向东的格心取地面以上 1.5 m。null 标记建筑占地，−1 无达标接入，−2 仅能接入孤岛，其余为有效链路 SINR 超过门限的百分之一 dB 数。网格不参与人数统计。
+
+浏览器通信 JSON 记载同一响应，取其中 request 即可交给 CLI。通信 CSV 按用户展开，仅供分析。W01 场景和 W02 轨迹格式保持原样，独立于通信参数。
+
+通信快照也可直接从顶部导入。前端先从请求重建第 0 步至快照所在步的运动，再校验全部通信字段，一致才切换场景、策略、游标和参数。快照不包含后续帧。CLI 也可直接指定整个快照进行重算并核对，不必提取 request。校验只用于一致性，不能证明来源。

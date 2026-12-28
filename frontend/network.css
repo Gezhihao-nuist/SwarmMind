@@ -1,0 +1,58 @@
+#radioSettings{width:266px}
+#radioSettings input[type=number]{width:72px;height:30px;background:#0b151e;border:1px solid #304451;text-align:center}
+#radioSettings input:invalid{border-color:#fa9e87}
+#radioSettings .row{margin-top:9px}
+.band{margin:18px 0 6px;color:#b2eee1;font-size:12px;display:flex;align-items:center;justify-content:space-between}
+.band span{font:11px Menlo,Consolas,monospace;color:#95b3c6}
+#radioSettings p,#analysis p{color:#95acbc;font-size:12px;line-height:1.65;margin:10px 0 0}
+.wide{width:100%;margin-top:12px}.outputs{display:flex;margin-top:12px;gap:6px}.outputs button{flex:1}
+#cut{border-color:#815636;background:#3c2b22;color:#ffd0a1}
+#cut:disabled{opacity:.45}
+#restoreRadio:not(:disabled){color:#63e5c8}
+#networkPane{position:absolute;inset:0;background:#0a1722;cursor:auto;display:flex;flex-direction:column;touch-action:pan-y}
+#toast{z-index:5;font-size:13px;max-width:90%;width:max-content;background:#172e3b}
+#metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--border);background:#10202c;flex:none}
+#metrics>div{position:relative;padding:14px clamp(12px,1.5vw,26px);font-size:12px;color:#adc3d1}
+#metrics>div+div:before{position:absolute;content:"";left:0;top:19%;height:62%;width:1px;background:#31444f}
+#metrics b{display:block;font:600 clamp(17px,1.8vw,27px) -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.5px;margin:3px 0;color:#e8f6ff}
+#metrics>div:first-child b{color:var(--accent)}
+#metrics small{color:#96b0c1;font-size:11px}
+#networkBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(228px,22vw,310px)}
+#mapBox{min-width:0;min-height:0;position:relative;background:#0a1722;overflow:hidden}
+#heat{display:block;position:absolute;width:100%;height:100%;cursor:crosshair}
+#analysis{border-left:1px solid var(--border);background:#0f1c29;padding:18px;overflow:auto;scrollbar-width:thin}
+#faultLabel{font-size:11px;color:var(--accent);background:#173c3a;padding:4px 8px;border-radius:6px}
+#faultLabel.off{color:#ffbf8d;background:#412a23}
+#balance{height:6px;display:flex;border-radius:4px;overflow:hidden;margin:12px 0 8px;background:#29404c}
+#balance i{background:#56dbb9}#balance i+i{background:#ffb952}#balance i+i+i{background:#f37a82}
+#distribution,#rateInfo{color:#b9cdda;font-size:12px;line-height:1.75}
+#baseline,#route{color:#d3e5ee;font-size:13px;margin-top:11px;line-height:1.65;overflow-wrap:anywhere}
+#rateInfo{margin-top:4px;color:#96b3c6}
+.detailHead{border-top:1px solid var(--border);padding-top:15px;margin-top:16px}
+#probe{width:94px}
+#route{color:#76f1d6;font:12px/1.65 Menlo,Consolas,monospace;white-space:pre-line}
+#linkInfo{white-space:pre-line;margin-top:10px;font:12px/1.9 Menlo,Consolas,monospace;color:#c6dce8}
+@media(max-height:775px){#metrics>div{padding:9px 14px}#analysis{padding:12px 15px}.band{margin-top:12px}#radioSettings .row{margin-top:6px}#linkInfo{line-height:1.7}}
+@media(max-width:1120px){#radioSettings{width:230px;padding:0}#radioSettings section{padding:12px}#analysis{padding:12px}#metrics small{font-size:10px}}
+@media(max-width:960px),(max-height:580px){
+ #networkPane{overflow:auto}#networkBody{display:block;flex:none}#mapBox{height:clamp(370px,75vh,640px)}
+ #analysis{border-top:1px solid var(--border);border-left:none}#metrics>div{padding:10px 7px}#metrics span{font-size:11px}
+}
+@media(max-width:620px){
+ #metrics{grid-template-columns:1fr 1fr}#metrics>div{padding:6px 12px}#metrics b{font-size:17px}
+ #network svg,.seg i{display:none}#networkBody{min-width:290px}#mapBox{height:420px}
+ .subbar .seg button{padding:0 6px}#radioSettings{z-index:6}
+}
+
+@media(max-width:960px) and (min-width:581px){
+ #mapBox{height:clamp(305px,calc(100dvh - 298px),680px)}
+ #analysis{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-content:start}
+ #analysis>*{grid-column:1}
+ #analysis .detailHead,#analysis #route,#analysis #linkInfo{grid-column:2}
+ #analysis .detailHead{grid-row:1;margin:0;padding:0;border:0}#analysis #route{grid-row:2}#analysis #linkInfo{grid-row:3/7}
+}
+@media(max-width:750px){#networkPane{touch-action:pan-y}#view:has(#networkPane:not([hidden])){touch-action:pan-y}}
+@media(min-width:961px) and (max-height:775px){
+ #analysis .detailHead{margin-top:9px;padding-top:9px}#analysis #linkInfo{margin-top:5px;line-height:1.55}
+ #radioSettings p{font-size:11px;margin-top:7px}#radioSettings section{padding:10px 16px}#radioSettings .wide{margin-top:8px}
+}
