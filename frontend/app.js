@@ -27,6 +27,8 @@
  let world,mesh,selected='',camera=S.defaultView(),targets=[],gpu=null,scene=$('scene');
  let scheduled=0,changes=[],index=-1,version=0,notification,scrollTimer;
  const player=S.playback({schedule,record,notify,save,json,online});
+ const network=S.networkPanel({player,schedule,record,notify,save,json,online});
+ const trials=S.trialPanel({player,network,record,notify,save,json,online});
  let rendered='';
  const records=[],tickets=new Map();
  if(innerWidth<=750)root.classList.add('hide');
@@ -54,6 +56,7 @@
    scheduled=0;
    const width=view.clientWidth,height=view.clientHeight;
    if(!width||!height)return;
+   if(network.active()){network.draw();return;}
    const dpr=Math.min(devicePixelRatio||1,2),scale=gpu?dpr:Math.min(dpr,1450/width,1120/height);
    const resize=(el,ratio)=>{
      const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
@@ -133,7 +136,7 @@
    }
    version++;
    for(const t of tickets.values())t.abort();
-   inspect('');sync();record(event);
+   inspect('');sync();network.resetWorld(world);record(event);
    if(online)matchServer(world,version);else status('离线模式');
  }
  function edit(k,v){
@@ -173,8 +176,8 @@
  function pose(action){
    schedule();record(action,{view:{...camera}});
  }
- $('orbit').onclick=()=>{camera.top=false;pose('透视');};
- $('top').onclick=()=>{camera.top=true;pose('俯视');};
+ $('orbit').onclick=()=>{network.hide();camera.top=false;pose('透视');};
+ $('top').onclick=()=>{network.hide();camera.top=true;pose('俯视');};
  $('home').onclick=()=>{camera=S.defaultView();pose('复位视角');};
  const zoom=m=>{camera.zoom=S.clamp(camera.zoom*m,.45,5);schedule();};
  $('plus').onclick=()=>{zoom(1.2);pose('缩放');};
@@ -211,11 +214,12 @@
    drag=null;
  };
  view.addEventListener('wheel',e=>{
+   if(network.active())return;
    e.preventDefault();zoom(Math.exp(-e.deltaY*.0014));
    clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>pose('缩放'),220);
  },{passive:false});
  view.onkeydown=e=>{
-   if(e.target!==view)return;
+   if(e.target!==view||network.active())return;
    if(e.key==='0')camera=S.defaultView();
    else if(e.key==='Escape')inspect('');
    else if(e.key.startsWith('Arrow')){
@@ -237,6 +241,18 @@
    try{
      if(f.size>5000000)throw Error('文件不得超过 5 MB');
      const serial=version,text=await f.text(),data=JSON.parse(text);
+     if(trials.active()&&data?.schema!==S.deployment.schema)throw Error('请选择部署实验 JSON');
+     if(data?.schema===S.deployment.schema){
+       if(serial!==version)throw Error('场景已改变，请重新导入');
+       await trials.restore(data);return;
+     }
+     if(data?.schema==='swarmmind.radio/1'){
+       notify('正在复算通信快照…');
+       const sim=await S.restoreRadio(data);
+       if(serial!==version)throw Error('场景已改变，请重新导入');
+       camera=S.defaultView();commit(sim.world.config,'导入通信快照',true,sim);
+       network.restore(data.request.radio);notify('已核对第 '+data.request.steps+' 步通信快照');return;
+     }
      if(data?.schema==='swarmmind.trace/1'){
        notify('正在逐帧复算轨迹…');
        const restored=await S.restoreTrace(data);
@@ -245,10 +261,11 @@
        notify('已核对 '+data.steps+' 步，按运行回放');return;
      }
      const loaded=S.decode(text);camera=S.defaultView();commit(loaded.config,'导入场景');notify('已校验并导入场景');
-   }catch(err){record('导入失败');notify(err instanceof SyntaxError?'JSON 文件无效':err.message);}
+   }catch(err){record('导入失败');(trials.active()?trials.status:notify)(err instanceof SyntaxError?'JSON 文件无效':err.message);}
  };
  $('shot').onclick=()=>{
    if(scheduled){cancelAnimationFrame(scheduled);draw();}
+   if(network.active()){network.shot();return;}
    const out=document.createElement('canvas');out.width=marks.width;out.height=marks.height;
    const g=out.getContext('2d');g.fillStyle='#10232e';g.fillRect(0,0,out.width,out.height);
    g.drawImage(scene,0,0,out.width,out.height);g.drawImage(marks,0,0);
@@ -262,8 +279,16 @@
  $('journal').onclick=()=>modal('本次会话 · '+records.length+' 条',
    '仅保存于本页，关闭前可导出。以下为最近 12 条。\n\n'+records.slice(-12).reverse().map(t=>
      new Date(t.at).toLocaleTimeString()+'　'+t.event+'　'+S.names[t.config.kind]+' #'+t.config.seed).join('\n'),true);
- $('exportLog').onclick=()=>json({schema:'swarmmind.session/1',version:'0.2.0-rc.1',records},prefix()+'-log');
- $('help').onclick=()=>modal('集群仿真　0.2.0-rc.1',
-   '左键拖动旋转，右键或 Shift 拖动平移，滚轮缩放。方向键旋转，0 复位。点击节点可查看坐标。\n\n西南角为原点，向东为 X，向北为 Y，向上为 Z。图标为放大符号，虚线表示垂直投影。网格间距是边长的 1/12。密度为候选点保留百分比，起伏为高度上限。超过 20 架时点选查看编号。\n\n局部巡航跟踪每机独立的方形参考路径，定点悬停用作对照。每步 0.5 秒，上限 600 步。拖动时间轴回看，归零清除本次轨迹。金色虚线圈表示选中无人机在同高度处的 30 m 感知范围，邻机按三维距离统计。橙色机标表示保护停步。未模拟通信。\n\n导出场景只保存初态。轨迹 JSON 包含全部已生成的帧，可以重新导入。CSV 供分析使用。更换策略、场景、撤销或重做会清空本轮轨迹。');
+ $('exportLog').onclick=()=>json({schema:'swarmmind.session/1',version:'0.7.0-rc.1',records},prefix()+'-log');
+ $('help').onclick=()=>modal('集群仿真　0.7.0-rc.1',
+   '左键拖动旋转，右键或 Shift 拖动平移，滚轮缩放。方向键旋转，0 复位。点击节点可查看坐标。\n\n西南角为原点，向东为 X，向北为 Y，向上为 Z。图标为放大符号，虚线表示垂直投影。网格间距是边长的 1/12。密度为候选点保留百分比，起伏为高度上限。超过 20 架时点选查看编号。\n\n局部巡航跟踪每机独立的方形参考路径，定点悬停用作对照。每步 0.5 秒，上限 600 步。拖动时间轴回看，归零清除本次轨迹。金色虚线圈表示选中无人机在同高度处的 30 m 感知范围，邻机按三维距离统计。橙色机标表示保护停步。\n\n通信视图按当前步重算。青色区域可接入且有网关路径，黄色为回传断开的孤岛，暗红色为接入不达标。断开电台后与同一帧无故障状态比较，不改变飞行。下行速率是双频时分模型估计，未模拟业务与协议。通信 JSON 可重新导入或使用后端 --radio 复核。导入仅重建至保存帧，之后的轨迹会清空。\n\n协同部署从当前场景初态开始，沿用通信参数。各策略从事件帧后开始移动，先连续三帧恢复至少九成原用户才确认。返回后保留原仿真。\n\n导出场景只保存初态。轨迹 JSON 包含全部已生成的帧，可以重新导入。CSV 供分析使用。更换策略、场景、撤销或重做会清空本轮轨迹。');
  commit(S.defaults,'启动');new ResizeObserver(schedule).observe(view);
+ const trial=new URLSearchParams(location.search).get('trial');
+ if(trial){
+   try{
+     const [kind,seed,fault,k,n]=trial.split(',');
+     S.batch.check({kinds:[kind],seeds:[Number(seed)],faults:[fault],fault_step:Number(k),steps:Number(n)});
+     trials.inspect(S.batch.spec(kind,Number(seed),fault,Number(k),Number(n))).catch(e=>trials.status(e.message));
+   }catch{notify('实验地址无效，已保留默认场景');}
+ }
 })(globalThis.Swarm);
