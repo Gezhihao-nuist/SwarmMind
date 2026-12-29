@@ -1,0 +1,1 @@
+{"schema":"swarmmind.world/1","valid":true}
