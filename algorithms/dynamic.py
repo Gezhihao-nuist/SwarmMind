@@ -152,13 +152,14 @@ def dist2(a, b):
     return (a[0]-b[0])**2+(a[1]-b[1])**2
 
 
-def routes(drones, off, size):
+def routes(drones, off, size, radio=None):
     """BFS rooted at the central gateway. Parent 0 = gateway, -1 = unreachable."""
     parent = [-1]*len(drones)
     queue = [(0, (size//2, size//2))]
     for node, a in queue:
+        limit = RELAY if radio is None else radio.relay[bool(node)]
         for j, b in enumerate(drones):
-            if parent[j] < 0 and j+1 not in off and dist2(a, b) <= RELAY:
+            if parent[j] < 0 and j+1 not in off and dist2(a, b) <= limit:
                 parent[j] = node
                 queue.append((j+1, b))
     return parent
@@ -185,16 +186,19 @@ def nearest(people, drones, parent):
         yield best, r
 
 
-def penalty(d):
-    return max(0, d-75**2) + (50000 if d > ACCESS else 0)
+def penalty(d, limit=ACCESS):
+    return max(0, d-75**2) + (50000 if d > limit else 0)
 
 
-def move(drones, people, fixed, parent, w, size):
+def move(drones, people, fixed, parent, w, size, radio=None):
     """Local descent within grid sectors with fixed-user and backhaul guards."""
     grid = GRID[size]
+    limit = radio.radius if radio else ACCESS
     owners = [[] for _ in drones]
     for i, (j, r) in enumerate(nearest(people, drones, parent)):
         if j:
+            if radio:
+                r = radio.cost(people[i],drones[j-1],r)
             owners[j-1].append((people[i], i < fixed, r))
     candidate = drones.copy()
     for j, group in enumerate(owners):
@@ -203,7 +207,7 @@ def move(drones, people, fixed, parent, w, size):
         x, y = drones[j]
         a, b = (5, 3) if wet((x, y), w['fronts'], size) else (12, 8)
         col, row = j % grid, j//grid
-        score = sum(penalty(r)*(4 if f else 1) for _, f, r in group)
+        score = sum(penalty(r, limit)*(4 if f else 1) for _, f, r in group)
         for dx, dy in [(a,0), (-a,0), (0,a), (0,-a), (b,b), (b,-b), (-b,b), (-b,-b)]:
             q = [x+dx, y+dy]
             if not (col*size//grid+10 <= q[0] <= (col+1)*size//grid-10
@@ -212,15 +216,17 @@ def move(drones, people, fixed, parent, w, size):
             value = 0
             for p, f, r in group:
                 z = dist2(q, p)
-                if f and r <= ACCESS < z:
+                if radio:
+                    z = radio.cost(p,q,z)
+                if f and r <= limit < z:
                     break
-                value += penalty(z)*(4 if f else 1)
+                value += penalty(z, limit)*(4 if f else 1)
             else:
                 if value < score:
                     candidate[j], score = q, value
     if candidate == drones:
         return parent, 0
-    after = routes(candidate, w['off'], size)
+    after = routes(candidate, w['off'], size, radio)
     if any(a >= 0 > b for a, b in zip(parent, after)):
         # Check sequentially when the simultaneous proposal breaks a route.
         trial = drones.copy()
@@ -229,7 +235,7 @@ def move(drones, people, fixed, parent, w, size):
             if q == drones[j]:
                 continue
             trial[j] = q
-            check = routes(trial, w['off'], size)
+            check = routes(trial, w['off'], size, radio)
             if any(a >= 0 > b for a, b in zip(after, check)):
                 trial[j] = drones[j]
             else:
@@ -250,17 +256,24 @@ class Fleet:
         self.series = []
         self.summary = dict(served_s=0, fixed_s=0, max_gap_s=0, handoffs=0, distance_dm=0)
 
-    def step(self, s, t, people, w):
-        parent = routes(self.drones, w['off'], s.size)
+    def step(self, s, t, people, w, radio=None):
+        parent = routes(self.drones, w['off'], s.size, radio)
         delta = 0
         if self.policy == 'adaptive' and t:
-            parent, delta = move(self.drones, people, s.fixed, parent, w, s.size)
+            parent, delta = move(self.drones, people, s.fixed, parent, w, s.size, radio)
         self.parent = parent
         served = fixed = changes = 0
+        if radio:
+            radio.blocked = 0
+        self.links = []
         for i, (j, r) in enumerate(nearest(people, self.drones, parent)):
             old = self.via[i]
             prev = dist2(people[i], self.drones[old-1]) if old and parent[old-1]>=0 else INF
-            v, self.pending[i] = attach(old, self.pending[i], j, r, prev)
+            if radio:
+                v, self.pending[i], margin = radio.associate(people[i],self.drones,parent,old,self.pending[i],j,r,prev)
+                self.links.append(margin)
+            else:
+                v, self.pending[i] = attach(old, self.pending[i], j, r, prev)
             self.via[i] = v
             changes += int(bool(v and old and v != old))
             served += int(bool(v))
@@ -275,6 +288,8 @@ class Fleet:
         self.series.append(dict(t=t, served=served, fixed=fixed, arrived=sum(s.arrived),
                                 connected=sum(x >= 0 for x in parent), handoffs=changes,
                                 max_gap_s=max(self.gap), distance_dm=delta))
+        if radio:
+            self.series[-1]["blocked"] = radio.blocked
 
 
 def execute(c):

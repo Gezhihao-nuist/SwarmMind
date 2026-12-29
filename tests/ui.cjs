@@ -2,7 +2,7 @@
 // This does not check browser layout, WebGL or native download permissions.
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {createCanvas}=require('@napi-rs/canvas');
-const html=fs.readFileSync('启动.html','utf8'),els=[],byId={};
+const html=fs.readFileSync('tests/fixtures/w08/启动.html','utf8'),els=[],byId={};
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length,new Set(ids).size,'duplicate DOM id');
 const queue=new Map(),downloads=[],actions=[];

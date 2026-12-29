@@ -7,3 +7,5 @@ evidence/W04/browser-*.csv binary
 
 *.docx binary
 *.pdf binary
+*.blend binary
+frontend/valley.js binary

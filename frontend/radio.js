@@ -166,5 +166,5 @@
     const blocks=objects.filter(o=>o[0]==='block'),relay=band(r,true);
     return (a,b)=>relay(squared(a,b),intersects(a,b,blocks)).sinr_db;
   }
-  Object.assign(S,{relayProbe,radioDefaults,checkRadio,radioFrame,sameRadio,restoreRadio});
+  Object.assign(S,{band,relayProbe,radioDefaults,checkRadio,radioFrame,sameRadio,restoreRadio});
 })(globalThis.Swarm);

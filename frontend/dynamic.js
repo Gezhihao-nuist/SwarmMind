@@ -106,11 +106,12 @@
     }
   }
   const dist2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
-  function routes(drones,off,size) {
+  function routes(drones,off,size,radio) {
     const parent=Array(drones.length).fill(-1), queue=[[0,[size/2,size/2]]];
     for (const [node,a] of queue) {
+      const limit=radio?radio.relay[+!!node]:RELAY;
       for (let i=0;i<drones.length;i++) {
-        if (parent[i]<0 && !off.includes(i+1) && dist2(a,drones[i])<=RELAY) {
+        if (parent[i]<0 && !off.includes(i+1) && dist2(a,drones[i])<=limit) {
           parent[i]=node;
           queue.push([i+1,drones[i]]);
         }
@@ -133,42 +134,44 @@
     if (old!==best && d+1600<=prev) return pending===best?[best,0]:[old,best];
     return [old,0];
   }
-  const penalty=d=>Math.max(0,d-75**2)+(d>ACCESS?50000:0);
+  const penalty=(d,limit)=>Math.max(0,d-75**2)+(d>limit?50000:0);
   const breaks=(before,after)=>before.some((x,i)=>x>=0 && after[i]<0);
-  function move(drones,people,fixed,parent,w,size) {
+  function move(drones,people,fixed,parent,w,size,radio) {
+    const limit=radio?radio.radius:ACCESS;
     const grid=GRID[size], owners=drones.map(()=>[]);
     people.forEach((p,i)=>{
       const [j,r]=nearest(p,drones,parent);
-      if (j) owners[j-1].push([p,i<fixed,r]);
+      if (j) owners[j-1].push([p,i<fixed,radio?radio.cost(p,drones[j-1],r):r]);
     });
     let candidate=drones.slice();
     owners.forEach((group,j)=>{
       if (group.every(x=>x[2]<=75**2)) return;
       const [x,y]=drones[j], [a,b]=wet(drones[j],w.fronts,size)?[5,3]:[12,8];
       const col=j%grid, row=floor(j/grid);
-      let score=group.reduce((s,[,f,r])=>s+penalty(r)*(f?4:1),0);
+      let score=group.reduce((s,[,f,r])=>s+penalty(r,limit)*(f?4:1),0);
       for (const [dx,dy] of [[a,0],[-a,0],[0,a],[0,-a],[b,b],[b,-b],[-b,b],[-b,-b]]) {
         const q=[x+dx,y+dy];
         if (q[0]<floor(col*size/grid)+10 || q[0]>floor((col+1)*size/grid)-10 ||
             q[1]<floor(row*size/grid)+10 || q[1]>floor((row+1)*size/grid)-10) continue;
         let value=0;
         for (const [p,f,r] of group) {
-          const z=dist2(q,p);
-          if (f && r<=ACCESS && z>ACCESS) {value=Infinity; break;}
-          value+=penalty(z)*(f?4:1);
+          let z=dist2(q,p);
+          if(radio) z=radio.cost(p,q,z);
+          if (f && r<=limit && z>limit) {value=Infinity; break;}
+          value+=penalty(z,limit)*(f?4:1);
         }
         if (value<score) {candidate[j]=q; score=value;}
       }
     });
     if (candidate.every((v,i)=>v===drones[i])) return [parent,0];
-    let after=routes(candidate,w.off,size);
+    let after=routes(candidate,w.off,size,radio);
     if (breaks(parent,after)) {
       const trial=drones.slice();
       after=parent;
       candidate.forEach((q,j)=>{
         if (q===drones[j]) return;
         trial[j]=q;
-        const check=routes(trial,w.off,size);
+        const check=routes(trial,w.off,size,radio);
         if (breaks(after,check)) trial[j]=drones[j];
         else after=check;
       });
@@ -190,15 +193,18 @@
       this.series=[];
       this.summary={served_s:0,fixed_s:0,max_gap_s:0,handoffs:0,distance_dm:0};
     }
-    step(s,frame) {
+    step(s,frame,radio) {
       const {t,people,w}=frame, z=this.summary, drones=this.drones;
-      let parent=routes(drones,w.off,s.size), delta=0;
-      if (this.policy==='adaptive' && t) [parent,delta]=move(drones,people,s.fixed,parent,w,s.size);
+      let parent=routes(drones,w.off,s.size,radio), delta=0;
+      if (this.policy==='adaptive' && t) [parent,delta]=move(drones,people,s.fixed,parent,w,s.size,radio);
+      const margins=[];
+      if(radio)radio.blocked=0;
       let served=0, fixed=0, changes=0;
       people.forEach((p,i)=>{
         const [j,r]=nearest(p,drones,parent);
         const old=this.via[i], prev=old && parent[old-1]>=0?dist2(p,drones[old-1]):INF;
-        const [v,pend]=attach(old,this.pending[i],j,r,prev);
+        const [v,pend,margin]=radio?radio.associate(p,drones,parent,old,this.pending[i],j,r,prev):attach(old,this.pending[i],j,r,prev);
+        if(radio)margins.push(margin);
         this.via[i]=v; this.pending[i]=pend;
         if (v && old && old!==v) changes++;
         if (v) {served++; if (i<s.fixed) fixed++;}
@@ -210,17 +216,18 @@
       z.distance_dm+=delta; z.handoffs+=changes;
       const row={t,served,fixed,arrived:frame.arrived.filter(Boolean).length,
         connected:parent.filter(x=>x>=0).length,handoffs:changes,max_gap_s:gap,distance_dm:delta};
+      if(radio)row.blocked=radio.blocked;
       this.series.push(row);
       frame[this.policy]={drones:drones.slice(),parent,via:this.via.slice(),gap:this.gap.slice(),
-        row, totals:{...z}};
+        row, margins, totals:{...z}};
     }
   }
-  function simulate(request) {
+  function simulate(request,radio) {
     const s=new Scene(request), frames=[], runs={};
     const fleets=['hold','adaptive'].map(k=>new Fleet(s,k));
     for (let t=0;t<=600;t+=2) {
       const frame=s.step(t);
-      for (const f of fleets) f.step(s,frame);
+      for (const f of fleets) f.step(s,frame,radio);
       frames.push(frame);
     }
     for (const {policy,series,summary} of fleets) runs[policy]={series,summary};

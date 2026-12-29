@@ -51,6 +51,7 @@ def main():
         run('batch',['node','tests/batch.cjs'])
         run('rescue',['node','tests/rescue.cjs'])
         run('dynamic',['node','tests/dynamic.cjs'])
+        run('mission',['node','tests/mission.cjs'])
         if args.ui:
             run('ui',['node','tests/ui.cjs'])
     else:

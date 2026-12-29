@@ -1,0 +1,377 @@
+// Blender triangles, orthographic orbit and a light-space depth map. No network dependencies.
+(function(S){
+'use strict';
+const PI=Math.PI,{cos,sin}=Math,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+async function unpack(encoded){
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const raw=await new Response(stream).arrayBuffer(), d=new DataView(raw);
+  const nv=d.getUint32(0,true),nt=d.getUint32(4,true), v=new Float32Array(raw,8,nv*3);
+  const data=new Float32Array(nt*18);
+  let offset=8+12*nv,j=0;
+  for(let i=0;i<nt;i++,offset+=15){
+    for(let k=0;k<3;k++){
+      const p=3*d.getUint32(offset+k*4,true);
+      data[j++]=v[p];data[j++]=v[p+1];data[j++]=v[p+2];
+      for(let l=0;l<3;l++)data[j++]=d.getUint8(offset+12+l)/255;
+    }
+  }
+  return data;
+}
+const vertex=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 rgb;
+uniform vec4 rightRow,downRow,depthRow;
+uniform vec4 model;
+uniform vec4 rotor;
+uniform float azimuth;
+uniform bool depthOnly;
+out vec3 color,world,sunPos;
+vec2 rot(vec2 a,float t){return mat2(cos(t),sin(t),-sin(t),cos(t))*a;}
+void main(){
+ vec3 p=pos;
+ if(rotor.w>0.)p.xy=rot(pos.xy,rotor.z)+rotor.xy;
+ p.xy=rot(p.xy,azimuth);
+ p=p*model.w+model.xyz;
+ color=rgb;world=p;
+ sunPos=vec3((p.xy-vec2(500.)+vec2(.47,.68)*p.z)/1450.,-p.z/500.);
+ if(depthOnly){gl_Position=vec4(sunPos,1.);return;}
+ vec4 h=vec4(p,1.);
+ gl_Position=vec4(dot(h,rightRow),dot(h,downRow),dot(h,depthRow),1.);
+}`;
+const fragment=`#version 300 es
+precision highp float;
+in vec3 color,world,sunPos;
+out vec4 pixel;
+uniform highp sampler2D depthMap;
+uniform bool depthOnly,vehicle;
+uniform vec3 eye;
+uniform float texel;
+void main(){
+ if(depthOnly){pixel=vec4(1.);return;}
+ vec3 n=normalize(cross(dFdx(world),dFdy(world)));
+ if(dot(n,eye)<0.)n=-n;
+ vec3 sun=normalize(vec3(-.47,-.68,1.));
+ float sky=clamp(n.z*.5+.5,0.,1.);
+ float lambert=max(0.,dot(n,sun));
+ vec3 p=sunPos*.5+.5;
+ float shade=0.;
+ if(!vehicle && lambert>.0 && max(abs(sunPos.x),abs(sunPos.y))<.99){
+   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+     float z=texture(depthMap,p.xy+texel*vec2(float(i),float(j))).r;
+     shade+=step(z+.0018,p.z)/9.;
+   }
+ }
+ vec3 base=mix(vec3(.61,.67,.73),vec3(.81,.85,.87),sky);
+ vec3 sunlit=vec3(.39,.35,.27)*lambert*(1.-shade);
+ vec3 c=color*(base+sunlit);
+ c=mix(c,vec3(.80,.89,.9),.035+.16*smoothstep(515.,1060.,length(world.xy-vec2(500.))));
+ if(vehicle)c=color*(.84+.28*lambert);
+ pixel=vec4(c,1.);
+}`;
+async function gpu(canvas){
+  if(typeof DecompressionStream==='undefined')throw Error('无本地解压接口');
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:true});
+  if(!gl)throw Error('无 WebGL 2');
+  const program=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const loc={};
+  for(const k of ['model','rotor','depthOnly','vehicle','eye','azimuth','texel','rightRow','downRow','depthRow','depthMap'])
+    loc[k]=gl.getUniformLocation(program,k);
+  const parts=await Promise.all(Object.values(S.landscape).map(async raw=>{
+    const data=await unpack(raw),vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);}
+    return ()=>{gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,data.length/6);};
+  }));
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+  function town(){
+    gl.uniform1i(loc.vehicle,0);gl.uniform4f(loc.model,0,0,0,1);
+    gl.uniform1f(loc.azimuth,0);gl.uniform4f(loc.rotor,0,0,0,0);
+    for(let i=0;i<6;i++)parts[i]();
+  }
+  const dim=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,dim,dim,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  const fb=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,tex,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('无深度缓冲');
+  gl.bindTexture(gl.TEXTURE_2D,null);
+  gl.viewport(0,0,dim,dim);gl.uniform1i(loc.depthOnly,1);gl.clear(gl.DEPTH_BUFFER_BIT);
+  town();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);
+  gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(loc.depthMap,0);
+  gl.uniform1f(loc.texel,1/dim);gl.uniform1i(loc.depthOnly,0);
+  return function render(cam,drones,angles,phase){
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.clearColor(.76,.85,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform4fv(loc.rightRow,cam.right);gl.uniform4fv(loc.downRow,cam.down);
+    gl.uniform4fv(loc.depthRow,cam.depth);gl.uniform3fv(loc.eye,cam.eye);
+    town();
+    gl.uniform1i(loc.vehicle,1);
+    const width=clamp(cam.radius/cam.s,4,25);
+    drones.forEach(([x,y,z],j)=>{
+      gl.uniform1f(loc.azimuth,angles[j]);
+      gl.uniform4f(loc.model,x,y,z,width);gl.uniform4f(loc.rotor,0,0,0,0);parts[6]();
+      for(const a of [-1,1])for(const b of [-1,1]){
+        gl.uniform4f(loc.rotor,.69*a,.63*b,phase*a*b+j,1);parts[7]();
+      }
+    });
+  };
+}
+function setup(onPick,onView){
+  const by=id=>document.getElementById(id);
+  const canvas=by('terrain'),hud=by('overlay'),g=hud.getContext('2d');
+  const bg=by('ground'),ctx=bg.getContext('2d');
+  const images=['view','plan'].map(v=>{
+    const img=new Image();img.onload=()=>draw();img.src='frontend/valley-'+v+'.jpg';return img;
+  });
+  let renderer=null,state,cam,drag,targets=[],plan=false;
+  let yaw=-.43,pitch=.84,zoom=1,cx=500,cy=500;
+  gpu(canvas).then(drawGL=>{renderer=drawGL;draw();}).catch(()=>{
+    by('engine').textContent='兼容视图 · Blender 双视角';draw();
+  });
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();renderer=null;by('engine').textContent='显卡上下文中断 · 兼容视图';draw();
+  });
+  function projection(){
+    const W=hud.clientWidth,H=hud.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+    for(const c of [canvas,hud,bg]){
+      const w=Math.round(W*dpr),h=Math.round(H*dpr);
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+    }
+    const a=plan?0:renderer?yaw:-.43,b=plan?PI/2:renderer?pitch:.84;
+    const cw=cos(a),sw=sin(a),sb=sin(b),cb=cos(b);
+    const ox=W/2+(W>820?Math.min(88,W*.067):0);
+    // Fit all four outer intersections above the playback bar.
+    const oy=H/2+(W<=760?0:-41);
+    const s=zoom*Math.min((W-(W>820?225:32))/(plan?1070:1370),
+      (H-(W>760?124:216))/(plan?1060:1030));
+    const safe=Math.max(.18,s);
+    const eye=[sw*cb,cw*cb,sb];
+    const row=(x,y,z,f,t)=>[x*f,y*f,z*f,t-(cx*x+cy*y)*f];
+    const point=([x,y,z=0])=>[ox+safe*((x-cx)*cw-(y-cy)*sw),
+      oy+safe*((x-cx)*sw*sb+(y-cy)*cw*sb-z*cb)];
+    const unproject=(x,y)=>[cx+((x-ox)*cw+(y-oy)*sw/sb)/safe,cy+(-(x-ox)*sw+(y-oy)*cw/sb)/safe];
+    return {W,H,dpr,s:safe,ox,oy,eye,point,unproject,
+      radius:clamp((state.sim.data.request.size_m===2000?8.8:12.2)*zoom**.48,7,30),
+      right:row(cw,-sw,0,2*safe/W,2*ox/W-1),down:row(sw*sb,cw*sb,-cb,-2*safe/H,1-2*oy/H),
+      depth:row(...eye,-1/3800,0)};
+  }
+  function fallback(drones){
+    const {dpr,W,H,point,s}=cam,[x,y]=point([500,500]);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle='#b4cbb3';ctx.fillRect(0,0,W,H);
+    const img=images[+plan];
+    if(img.naturalWidth)ctx.drawImage(img,x-1280*s,y-1280*s*2160/2720,2560*s,2560*s*2160/2720);
+    for(const p of drones){
+      const [u,v]=point(p);
+      ctx.save();ctx.translate(u,v);ctx.scale(cam.radius/12,cam.radius/12);
+      ctx.lineWidth=3;ctx.strokeStyle='#152e39';ctx.fillStyle='#f9ffff';
+      for(const i of [-7,7])for(const j of [-6,6]){
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(i,j);ctx.stroke();
+        ctx.beginPath();ctx.arc(i,j,4,0,2*PI);ctx.fill();ctx.stroke();
+      }
+      ctx.fillRect(-4,-4,8,8);ctx.restore();
+    }
+  }
+  function stroke(a,b,c,w=1){
+    g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=c;g.lineWidth=w;g.stroke();
+  }
+  function dot(x,y,r,c,edge,w=1){
+    g.beginPath();g.arc(x,y,r,0,2*PI);g.fillStyle=c;g.fill();
+    if(edge){g.strokeStyle=edge;g.lineWidth=w;g.stroke();}
+  }
+  function badge(x,y,text,color='#113b37'){
+    g.font='600 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+    const width=g.measureText(text).width+18;
+    g.save();g.shadowColor='#142f3933';g.shadowBlur=7;g.shadowOffsetY=2;
+    g.beginPath();g.roundRect(x-width/2,y-12,width,24,7);
+    g.fillStyle=color;g.fill();g.restore();
+    g.fillStyle='white';g.fillText(text,x,y+.4);
+  }
+  function region(x,y,r,color,border){
+    g.beginPath();
+    for(let j=0;j<=88;j++){
+      const a=PI*2*j/88;
+      g.lineTo(...cam.point([x+r*cos(a),y+r*sin(a),2]));
+    }
+    g.fillStyle=color;g.fill();g.lineWidth=1.5;g.strokeStyle=border;g.stroke();
+  }
+  function draw(input){
+    if(input)state=input;
+    if(!state)return;
+    cam=projection();
+    const {sim,k,policy,focus,options,fraction=0}=state,f=sim.frames[k];
+    const data=f[policy],next=sim.frames[Math.min(300,k+1)],future=next[policy];
+    const scale=1000/sim.data.request.size_m, {point,W,H,dpr,s,radius}=cam;
+    if(!W||!H)return;
+    const mix=(p,q,z)=>[(p[0]+(q[0]-p[0])*fraction)*scale,(p[1]+(q[1]-p[1])*fraction)*scale,z];
+    const drones=data.drones.map((p,i)=>mix(p,future.drones[i],68));
+    const angles=drones.map((p,i)=>{
+      const [x,y]=data.drones[i], [u,v]=future.drones[i];
+      return x===u&&y===v?.16*(i%4):Math.atan2(x-u,v-y);
+    });
+    canvas.hidden=!renderer;bg.hidden=!!renderer;
+    if(renderer)renderer(cam,drones,angles,(k+fraction)*22);
+    else fallback(drones);
+    const pos=drones.map(point),gw=point([500,500,52]);
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+    targets=[];
+    const isPerson=focus?.startsWith('P'),idx=focus?+focus.slice(1)-1:-1;
+    const root=isPerson?data.via[idx]:idx+1,path=new Set();
+    for(let v=root;v>0&&!path.has(v);v=data.parent[v-1])path.add(v);
+    if(options.rings){
+      g.setLineDash([4,4]);
+      drones.forEach(([x,y],j)=>{if(data.parent[j]>=0&&(!root||root===j+1))
+        region(x,y,Math.sqrt(sim.radio.radius)*scale,'#009e8b13','#08766b8a');});
+      g.setLineDash([]);
+    }
+    if(options.weather){
+      for(const front of f.w.fronts){
+        const u=front*scale;
+        g.save();region(u,500,300,'#27579444','#5185b5');
+        g.clip();g.lineWidth=1.2;
+        for(let j=0;j<420;j++){
+          const [x,y]=point([u-300+(j*637%601),200+((j*131+(k+fraction)*33)%600),8]);
+          stroke([x,y],[x-5,y+9],'#d2f2ff99');
+        }
+        g.restore();
+        badge(...point([u,346,45]),'局地风雨','#305d85');
+      }
+    }
+    if(f.w.flood){
+      stroke(point([401,500,5]),point([499,500,5]),'#d05334',6);
+      badge(...point([450,500,17]),'封桥','#af4829');
+    }
+    const groups=new Map();
+    if(options.people||isPerson)f.people.forEach((p,i)=>{
+      if(!options.people&&i!==idx)return;
+      const q=mix(p,next.people[i],1.5);
+      const key=q[0]+','+q[1];
+      if(!groups.has(key)) groups.set(key,{point:point(q),i,count:0});
+      const group=groups.get(key);
+      group.count++;
+      if((isPerson&&i===idx)||(!(isPerson&&idx===group.i)&&!data.via[i]&&data.via[group.i]))group.i=i;
+    });
+    for(const group of groups.values()){
+      const {point:[x,y],i,count}=group;
+      if(x<-15||y<-15||x>W+15||y>H+15)continue;
+      const kind=sim.kinds[i],r=clamp(2.05*zoom**.5,1.7,4.8);
+      const color=data.via[i]?['#e79231','#137a80','#6354b7'][kind]:'#df4838';
+      dot(x,y,r+(!data.via[i]?1:0),color,'#fffdf0',.92);
+      if(count>=6)badge(x,y-17,count+' 人');
+      targets.push([x,y,'P'+(i+1),Math.max(7,r+2)]);
+    }
+    if(isPerson){
+      const p=point(mix(f.people[idx],next.people[idx],1.5));
+      if(root)stroke(p,pos[root-1],'#08564b',2);
+      dot(...p,7,'#ffffff6f','#0b665a',2);
+      badge(p[0],p[1]+22,'P'+String(idx+1).padStart(3,'0'));
+    }
+    if(options.trails) {
+      for(let j=0;j<drones.length;j++){
+        g.beginPath();
+        for(let t=Math.max(0,k-15);t<=k;t++){
+          const [x,y]=sim.frames[t][policy].drones[j];
+          g.lineTo(...point([x*scale,y*scale,68]));
+        }
+        g.strokeStyle='#096f6ea3';g.lineWidth=1.6;g.stroke();
+      }
+    }
+    for(let i=0;i<pos.length;i++){
+      const [x,y]=pos[i],v=data.parent[i],active=path.has(i+1);
+      if(v<0||(!options.links&&!active))continue;
+      const b=v?pos[v-1]:gw,dx=b[0]-x,dy=b[1]-y,l=Math.hypot(dx,dy)||1;
+      if(l<2*radius)continue;
+      const start=[x+radius*dx/l,y+radius*dy/l],end=[b[0]-radius*dx/l,b[1]-radius*dy/l];
+      stroke(start,end,active?'#fff5ca':'#e7fff4b3',active?4:2.6);
+      stroke(start,end,active?'#f48232':'#007568cf',active?2.6:1.4);
+      if(active){
+        const p=((k+fraction)*.5)%1;
+        dot(start[0]+p*(end[0]-start[0]),start[1]+p*(end[1]-start[1]),3,'#ff8c3d','#fff');
+      }
+    }
+    for(let j=0;j<pos.length;j++){
+      const [x,y]=pos[j],down=f.w.off.includes(j+1),watch=!isPerson&&j===idx;
+      targets.push([x,y,'U'+(j+1),radius*1.42]);
+      const tint=down?'#e24a36':data.parent[j]<0?'#bb5c2d':'#008576';
+      dot(x,y,Math.max(2.2,radius*.22),tint,'#eafff3',1);
+      if(watch||down||options.names){
+        if(watch||down)dot(x,y,radius*1.55,'#ffffff14',down?'#d34b33':'#0b615c',2);
+        badge(x,y-radius-19,'U'+String(j+1).padStart(2,'0')+(down?' · 故障':''),down?'#ac402e':'#173f41');
+      }
+    }
+    if(options.sites){
+      if(!root&&!f.w.flood && !f.w.off.length)badge(gw[0]+34,gw[1]+17,'地面网关','#133f42');
+      if(zoom>1.2)for(const [y,name] of [[150,'北'],[450,'中'],[750,'南']]){
+        badge(...point([850,y,15]),name+'安置点','#406354');
+      }
+    }
+    const length=[500,200,100,50,20,10,5].find(v=>v*scale*s<95)||5;
+    by('scale').style.width=length*s*scale+'px';by('scale').textContent=length+' m';
+    const [nx,ny]=point([500,0]),[mx,my]=point([500,500]);
+    by('north').style.transform='rotate('+Math.atan2(nx-mx,my-ny)+'rad)';
+  }
+  function magnify(f,x=cam.ox,y=cam.oy){
+    const a=cam.unproject(x,y);
+    zoom=clamp(zoom*f,.82,7);
+    cam=projection();
+    const b=cam.unproject(x,y);
+    cx=clamp(cx+a[0]-b[0],0,1000);cy=clamp(cy+a[1]-b[1],0,1000);
+    draw();
+  }
+  hud.onwheel=e=>{e.preventDefault();magnify(e.deltaY<0?1.15:1/1.15,e.offsetX,e.offsetY);};
+  hud.oncontextmenu=e=>e.preventDefault();
+  hud.onpointerdown=e=>{
+    drag={x:e.offsetX,y:e.offsetY,cx,cy,yaw,pitch,cam,pan:e.button===2||e.shiftKey||plan||!renderer};
+    hud.setPointerCapture(e.pointerId);
+  };
+  hud.onpointermove=e=>{
+    if(!drag){
+      hud.style.cursor=targets.some(([x,y,_,r])=>Math.hypot(x-e.offsetX,y-e.offsetY)<r)?'pointer':'grab';
+      return;
+    }
+    const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;
+    if(Math.hypot(dx,dy)<4)return;
+    if(drag.pan){
+      const a=drag.cam.unproject(drag.x,drag.y),b=drag.cam.unproject(e.offsetX,e.offsetY);
+      cx=clamp(drag.cx+a[0]-b[0],0,1000);cy=clamp(drag.cy+a[1]-b[1],0,1000);
+    }else{
+      yaw=drag.yaw+dx*.006;pitch=clamp(drag.pitch+dy*.004,.47,1.49);
+    }
+    draw();
+  };
+  hud.onpointercancel=()=>{drag=null;};
+  hud.onpointerup=e=>{
+    if(!drag)return;
+    if(Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<4){
+      let key=null,score=1;
+      for(const [x,y,id,r] of targets){
+        const d=Math.hypot(e.offsetX-x,e.offsetY-y)/r;
+        if(d<=score){score=d;key=id;}
+      }
+      onPick(key);
+    }
+    drag=null;
+  };
+  return {draw,magnify,plan(v){plan=v;onView(v);draw();},
+    fit(){cx=cy=500;zoom=1;yaw=-.43;pitch=.84;draw();},
+    north(){if(!renderer){plan=true;onView(true);}yaw=0;draw();},locate(p){cx=p[0]*1000/state.sim.data.request.size_m;cy=p[1]*1000/state.sim.data.request.size_m;zoom=2.6;draw();}};
+}
+S.Valley=setup;
+})(globalThis.Swarm);

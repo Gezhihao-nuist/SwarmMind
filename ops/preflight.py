@@ -10,14 +10,14 @@ sys.path.insert(0,str(ROOT))
 from algorithms.batch import case,aggregate,specs
 from algorithms.deploy import compare
 from algorithms.rescue import execute, Model
-from algorithms import dynamic
+from algorithms import dynamic, mission
 from backend.app import VERSION, STATIC, same_snapshot
 
 def main():
     subprocess.run([sys.executable,"-B",str(ROOT/"ops/check_files.py")],check=True)
     print("SwarmMind",VERSION,platform.system(),platform.machine(),platform.python_version())
-    for url in ("/","/lab.html","/demo.html","/rescue.html","/dynamic.html"):
-        if not STATIC[url].is_file():
+    for url in ("/","/index.html","/lab.html","/demo.html","/rescue.html","/dynamic.html"):
+        if not STATIC[url].is_file() or STATIC[url] != ROOT/"启动.html":
             raise ValueError("Missing "+url)
     def read(name):
         return json.loads((ROOT/name).read_text(encoding="utf8"))
@@ -44,7 +44,9 @@ def main():
     replay=dynamic.execute(read('examples/dynamic.json'))
     if replay!=read('evidence/W08/default.json'):
         raise ValueError('W08 default mismatch')
-    print("PASS: W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
+    if mission.execute(read('examples/mission.json'))!=read('evidence/W09/default.json'):
+        raise ValueError('W09 mission mismatch')
+    print("PASS: W09 unified entry and paired mission, W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
 
 if __name__=="__main__":
     main()

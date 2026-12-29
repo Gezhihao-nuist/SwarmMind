@@ -1,0 +1,28 @@
+{
+  "size_m": 2000,
+  "users": 480,
+  "fixed_pct": 30,
+  "seed": 2026,
+  "access_dbm": 11,
+  "backhaul_dbm": 27,
+  "events": [
+    {
+      "at": 60,
+      "kind": "storm"
+    },
+    {
+      "at": 120,
+      "kind": "flood"
+    },
+    {
+      "at": 180,
+      "kind": "outage",
+      "uav": 32
+    },
+    {
+      "kind": "outage",
+      "at": 0,
+      "uav": 32
+    }
+  ]
+}

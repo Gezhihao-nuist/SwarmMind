@@ -1,5 +1,14 @@
 # 本机运维手册
 
+## 当前版本 0.9.0-rc.1
+
+1. [使用手册](../docs/使用手册.md) 列出离线启动、端口服务和复算命令。仅使用启动.html。默认服务只监听 127.0.0.1:8848，端口占用可加 --port 8850，停止按 Ctrl+C。调试入口 /api/v1/health。服务模式右上角“…”可执行后台复算。
+2. 先用 python3 ops/preflight.py 校验发行包，再在独立开发副本运行 python3 ops/verify.py --require-node --ui。需要 Node 及 @napi-rs/canvas。python3 ops/browser.py 需要 Playwright 和 Chromium。检查 runs 新目录，区分模拟界面检查与真实浏览器测试。
+3. 仅在干净发行标签下用 python3 ops/package_release.py 打包。完整私有目录与 ZIP 含论文和讲稿，禁止向公开库直接推送。当前公开仓库不适用下方旧同步步骤。
+4. 回退时导出任务，保留双方目录。可以打开 SwarmMind-W08-备份或从 v0.8.0-rc.1 另建工作树。旧版无法读 mission/1。重建 Blender 前保留人工改动，见统一工作台文档。
+
+## 旧版本运维归档 · 以下入口和旧同步命令仅供追溯
+
 入口在项目根目录。运行前确认完整解压，中文路径保留，勿单独移动 HTML。离线模式只需现代桌面浏览器；服务模式推荐 Python 3.12，当前仅使用标准库。Mac 双击服务模式-Mac.command，Windows 双击服务模式-Windows.cmd。若系统拒绝启动脚本，保留系统安全设置，改用终端中的 Python 命令。浏览器模式不需要 Node。
 
 ## 启停与健康

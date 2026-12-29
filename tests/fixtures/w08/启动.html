@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<base href="../../../">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SwarmMind 群智 · 集群仿真</title>
+  <link rel="stylesheet" href="frontend/theme.css">
+  <script defer src="frontend/world.js"></script>
+  <script defer src="frontend/mesh.js"></script>
+  <script defer src="frontend/renderer.js"></script>
+  <script defer src="frontend/overlay.js"></script>
+  <script defer src="frontend/motion.js"></script>
+  <script defer src="frontend/playback.js"></script>
+  <link rel="stylesheet" href="frontend/network.css">
+  <script defer src="frontend/radio.js"></script>
+  <script defer src="frontend/network.js"></script>
+  <link rel="stylesheet" href="frontend/deploy.css">
+  <script defer src="frontend/deploy.js"></script>
+  <script defer src="frontend/batch.js"></script>
+  <script defer src="frontend/trials.js"></script>
+  <script defer src="frontend/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M18 2 22 10 18 14 14 10ZM12 13 17 18 10 30 1 29ZM24 13 35 29 26 30 19 18Z" fill="#55e6c3"/><path d="m18 22 5 9-5 3-5-3z" fill="#ebfff9"/></svg><b>SwarmMind</b> <span>群智</span></div>
+  <i class="separator"></i><strong>集群仿真</strong>
+  <div class="right">
+    <span class="state" id="status" role="status">初始化</span>
+    <a class="labLink" href="dynamic.html" target="_blank" rel="noopener">动态救援 ↗</a>
+    <a class="labLink" href="rescue.html" target="_blank" rel="noopener">灾区重建 ↗</a>
+    <a class="labLink" href="demo.html" target="_blank" rel="noopener">答辩演示 ↗</a>
+    <a class="labLink" href="lab.html" target="_blank" rel="noopener">配对实验 ↗</a>
+    <button id="help" title="操作说明" aria-label="操作说明"><i data-icon="help"></i></button>
+    <button id="upload"><i data-icon="up"></i>导入<span> JSON</span></button>
+    <input hidden type="file" accept=".json" id="file">
+    <button id="export" class="primary"><i data-icon="down"></i>导出<span>场景</span></button>
+  </div>
+</header>
+<main>
+  <aside id="settings">
+    <section>
+      <div class="heading"><h2>场景类型</h2><button id="reset" class="link" title="恢复初始配置"><i data-icon="reset"></i>重置</button></div>
+      <div id="themes" class="tiles" aria-label="场景预设"></div>
+      <div class="row seed"><label for="seed">随机种子</label><div class="seed-control"><input id="seed" type="number" min="0" max="4294967295" value="2026" step="1"><button id="dice" title="随机生成新场景" aria-label="随机生成新场景"><i data-icon="dice"></i></button></div></div>
+    </section>
+    <section>
+      <h2>地形参数</h2>
+      <div class="row"><label for="size">地图边长</label><select id="size"><option value="120">120 m</option><option value="180">180 m</option><option value="240">240 m</option></select></div>
+      <div class="slider"><div class="row"><label for="relief">起伏上限</label><output id="reliefOut" for="relief"></output></div><input type="range" min="0" max="30" id="relief"></div>
+      <div class="slider"><div class="row"><label for="density" id="densityName">竹林密度</label><output id="densityOut" for="density"></output></div><input type="range" min="0" max="100" id="density"></div>
+    </section>
+    <section>
+      <h2>初始布设</h2>
+      <div class="row"><label for="drones"><em class="uav"></em>无人机</label><div class="stepper"><button aria-label="减少无人机" data-step="-1" data-key="drones">−</button><input id="drones" type="number" min="1" max="100"><button aria-label="增加无人机" data-step="1" data-key="drones">+</button></div></div>
+      <div class="row"><label for="users"><em class="user"></em>地面用户</label><div class="stepper"><button aria-label="减少用户" data-step="-10" data-key="users">−</button><input id="users" type="number" min="0" max="500"><button aria-label="增加用户" data-step="10" data-key="users">+</button></div></div>
+      <div class="row"><span><em class="gw"></em>地面网关</span><span class="mono">1</span></div>
+    </section>
+    <section class="note">更改场景或策略会清空轨迹。请先导出轨迹 JSON，之后可在此导入回放。</section>
+  </aside>
+  <aside id="radioSettings" hidden aria-label="无线通信参数">
+    <section>
+      <div class="heading"><h2>链路预算</h2><button id="resetRadio" class="link">恢复默认</button></div>
+      <div class="band">接入下行 <span>2.4 GHz · 10 MHz</span></div>
+      <div class="row"><label for="access_dbm">发射功率 / dBm</label><input id="access_dbm" type="number" min="-20" max="30"></div>
+      <div class="row"><label for="min_access_db">SINR 门限 / dB</label><input id="min_access_db" type="number" min="-10" max="50"></div>
+      <div class="band">多跳回传 <span>5.8 GHz · 20 MHz</span></div>
+      <div class="row"><label for="backhaul_dbm">发射功率 / dBm</label><input id="backhaul_dbm" type="number" min="-20" max="30"></div>
+      <div class="row"><label for="min_backhaul_db">SINR 门限 / dB</label><input id="min_backhaul_db" type="number" min="-10" max="50"></div>
+      <div class="row"><label for="interference_dbm">外部干扰</label><select id="interference_dbm"><option value="">关闭</option><option value="-105">−105 dBm</option><option value="-95">−95 dBm</option><option value="-85">−85 dBm</option><option value="-75">−75 dBm</option></select></div>
+      <div class="row"><label for="building_db">穿楼损耗 / dB</label><input id="building_db" type="number" min="0" max="40"></div>
+      <p>自由空间模型，穿过建筑叠加一次损耗。植被与山体遮挡未计入。</p>
+    </section>
+    <section>
+      <div class="heading"><h2>中继故障</h2><button class="link" id="restoreRadio">恢复通信</button></div>
+      <div class="row"><label for="failed">关闭电台</label><select id="failed"></select></div>
+      <button id="cut" class="wide">断开关键中继</button>
+      <p id="cutHelp"></p>
+    </section>
+    <section>
+      <h2>本帧结果</h2>
+      <div class="outputs"><button id="radioJson">通信 JSON</button><button id="radioCsv">用户 CSV</button></div>
+      <button id="radioCheck" class="wide" hidden>核对通信快照</button>
+      <p>可直接调节通信参数，已生成的轨迹会保留。选择透视或俯视可修改场景。</p>
+    </section>
+  </aside>
+  <article>
+    <div class="subbar">
+      <button class="compact" id="togglePanel" title="参数面板" aria-label="展开或收起参数面板"><i data-icon="panel"></i></button>
+      <div class="seg"><button id="orbit" aria-pressed="true"><i data-icon="cube"></i>透视</button><button id="top" aria-pressed="false"><i data-icon="grid"></i>俯视</button><button id="network" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 12 8 4l5 8H3Z"/><g fill="currentColor"><circle cx="3" cy="12" r="1.6"/><circle cx="8" cy="4" r="1.6"/><circle cx="13" cy="12" r="1.6"/></g></svg>通信</button></div>
+      <button id="deployTab" title="在同一场景中比较三种策略" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M2 13V8m6 5V3m6 10V6"/></svg>协同<span>部署</span></button>
+      <div class="right">
+        <button class="compact" id="undo" title="撤销场景配置" aria-label="撤销"><i data-icon="undo"></i></button>
+        <button class="compact" id="redo" title="重做" aria-label="重做"><i data-icon="redo"></i></button>
+        <i class="separator"></i>
+        <button class="compact" id="shot" title="保存当前视角为 PNG" aria-label="导出视图"><i data-icon="camera"></i></button>
+        <button id="journal"><i data-icon="history"></i><span>操作记录</span></button>
+      </div>
+    </div>
+    <div id="view" tabindex="0" role="region" aria-label="三维场景，方向键旋转，按 0 复位">
+      <canvas id="scene"></canvas><canvas id="marks"></canvas>
+      <div id="caption"><div class="eyebrow">WORLD <span id="idx">01</span> <span class="rule"></span> <span id="phase">初始部署</span></div><h1 id="name">竹林山谷</h1><div id="facts"></div></div>
+      <div id="compass"><div id="north"><b>N</b><svg viewBox="0 0 20 32" width="17" height="27" aria-hidden="true"><path d="M10 0 19 29 10 23 1 29Z" fill="#4fe4c1"/><path d="M10 0 10 23 1 29Z" fill="#d9fff6"/></svg></div></div>
+      <div class="zoom"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button><button id="home" aria-label="复位视角" title="复位视角 (0)"><i data-icon="fit"></i></button></div>
+      <div id="inspector" hidden><button id="closeInfo" aria-label="关闭详情">×</button><strong id="nodeId"></strong><div id="nodePos"></div></div>
+      <div id="layers">
+        <button data-layer="U" aria-pressed="true"><em class="uav"></em>无人机</button>
+        <button data-layer="P" aria-pressed="true"><em class="user"></em>用户</button>
+        <button data-layer="G" aria-pressed="true"><em class="gw"></em>网关</button>
+        <i class="separator"></i>
+        <button data-layer="grid" aria-pressed="true"><i data-icon="grid"></i>网格</button>
+        <button data-layer="trails" aria-pressed="true">轨迹</button>
+        <button data-layer="labels" aria-pressed="true"><i data-icon="tag"></i>编号</button>
+      </div>
+      <div id="networkPane" hidden>
+        <div id="metrics">
+          <div><span>有效覆盖率</span><b id="coverage"></b><small id="covered"></small></div>
+          <div><span>接入覆盖率</span><b id="accessPct"></b><small id="accessible"></small></div>
+          <div><span>回传在线</span><b id="onlineCount"></b><small id="linkCount"></small></div>
+          <div><span>下行总速率估计</span><b id="capacity"></b><small id="fair"></small></div>
+        </div>
+        <div id="networkBody">
+          <div id="mapBox"><canvas id="heat" aria-label="北向上，覆盖余量和网关路由树"></canvas></div>
+          <div id="analysis">
+            <div class="heading"><h2>同帧对照</h2><span id="faultLabel"></span></div>
+            <div id="baseline"></div>
+            <div id="balance"><i></i><i></i><i></i></div>
+            <div id="distribution"></div>
+            <div id="rateInfo"></div>
+            <div class="heading detailHead"><h2>链路详情</h2><select id="probe" aria-label="选择用户或无人机"></select></div>
+            <div id="route"></div><div id="linkInfo"></div>
+            <p>点选图中节点或从列表切换。虚线为用户接入，实线为网关路由。数值为仿真估计。</p>
+          </div>
+        </div>
+      </div>
+      <div id="toast" hidden role="status"></div>
+    </div>
+    <div id="transport" role="group" aria-label="仿真控制">
+      <div class="progress"><output id="time">0.0 s</output>
+        <input id="timeline" type="range" min="0" max="1" value="0" aria-label="回看已计算的轨迹">
+        <span id="stepNo"></span><span id="stops" title="从第 0 步到当前，因保护而停步的累计架次"></span>
+      </div>
+      <div class="controls">
+        <button id="run" class="primary">▶　运行</button>
+        <button id="single" title="前进 0.5 秒">单步</button>
+        <button id="restart" title="清除轨迹并返回初始位置"><i data-icon="reset"></i>归零</button>
+        <select id="policy" aria-label="运动策略，切换将重置轨迹"><option value="patrol">局部巡航</option><option value="hover">定点悬停</option></select>
+        <select id="rate" aria-label="播放速度"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select>
+        <div class="right">
+          <button id="compare" hidden>后端复算</button>
+          <button id="trace" title="保存全部轨迹，可从顶部导入回放"><i data-icon="down"></i>轨迹 JSON</button>
+          <button id="csv" title="导出逐机、逐步坐标及速度">CSV</button>
+        </div>
+      </div>
+    </div>
+    <footer><span id="mode">本地三维视图</span><span id="guide">每步 0.5 s　·　点选无人机查看速度与邻机　·　点击「通信」查看覆盖图</span><span id="zoomVal">100%</span></footer>
+  </article>
+</main>
+<div id="deployPane" hidden role="dialog" aria-modal="true" aria-label="协同部署对照">
+  <div class="dbar">
+    <button id="dExit">‹　返回</button>
+    <h1>协同部署</h1>
+    <span id="dScenario"></span>
+    <div class="dexport">
+      <button id="dOpen">导入实验</button>
+      <button id="dJson">实验 JSON</button>
+      <button id="dCsv">指标 CSV</button>
+      <button id="dTrace">轨迹 CSV</button>
+      <button id="dVerify" hidden>后端复算</button>
+    </div>
+  </div>
+  <div class="dconfig">
+    <label for="dFailed">故障电台</label><select id="dFailed"></select>
+    <label for="dFault">事件步</label><input type="number" min="1" max="600" id="dFault" value="10">
+    <label for="dSteps">总步数</label><input type="number" min="1" max="600" id="dSteps" value="120">
+    <button id="dRun" class="primary">运行对照</button>
+    <span id="dStatus" role="status"></span>
+    <button id="dCancel" hidden>取消</button>
+  </div>
+  <div id="dIdle">正在构建对照实验…</div>
+  <div id="dResults" hidden>
+    <div class="dmapPane">
+      <div class="dmapHeader"><b id="dStrategy"></b><span id="dPhase"></span><span id="dPosition"></span></div>
+      <div id="dMapBox"><canvas id="dMap" aria-label="所选策略当前帧的覆盖余量和回传路由"></canvas></div>
+      <div id="dFrameStats">
+        <div>当前有效用户<b id="dLive"></b></div>
+        <div>原用户留存<b id="dRetained"></b></div>
+        <div>回传在线<b id="dConnected"></b></div>
+        <div>累计航程<b id="dDistance"></b></div>
+      </div>
+    </div>
+    <div class="danalysis">
+      <div class="dheading"><h2>策略对照</h2><span>点击行切换地图</span></div>
+      <div class="dtable">
+        <div class="dcols"><span>策略</span><span>平均覆盖</span><span>确认恢复</span><span>末帧留存</span><span>总航程</span></div>
+        <button id="dPolicy0" class="dcols" aria-pressed="false"><span>固定悬停</span><span></span><span></span><span></span><span></span></button>
+        <button id="dPolicy1" class="dcols" aria-pressed="false"><span>局部贪心</span><span></span><span></span><span></span><span></span></button>
+        <button id="dPolicy2" class="dcols" aria-pressed="true"><span>回传协同</span><span></span><span></span><span></span><span></span></button>
+      </div>
+      <div class="dheading"><h2>有效覆盖率</h2><span id="dScale"></span></div>
+      <div id="dPlotBox"><canvas id="dPlot" aria-label="三种策略逐帧有效覆盖率曲线，点击定位时间"></canvas></div>
+      <div id="dInterpret"></div>
+      <div id="dLimits"></div>
+    </div>
+    <div id="dPlayback">
+      <button id="dPlay" class="primary">▶ 回放</button>
+      <button id="dPrev" aria-label="上一步">−</button><button id="dNext" aria-label="下一步">+</button>
+      <button id="dJump">事件帧</button>
+      <output id="dTime"></output>
+      <input type="range" min="0" max="120" step="1" id="dTimeline" aria-label="协同部署回放步号">
+      <span id="dTick"></span>
+      <select id="dRate" aria-label="对照播放速度"><option value="1">1×</option><option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option></select>
+    </div>
+  </div>
+</div>
+<dialog id="modal"><div class="heading"><h2 id="modalTitle"></h2><form method="dialog"><button aria-label="关闭">×</button></form></div><div id="modalBody"></div><button id="exportLog">导出操作记录</button></dialog>
+<noscript>请启用 JavaScript 后重新打开编辑器。</noscript>
+</body></html>

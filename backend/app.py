@@ -5,19 +5,20 @@ import sys
 import webbrowser
 from pathlib import Path
 from wsgiref.simple_server import make_server
-from algorithms import batch, rescue, dynamic
+from algorithms import batch, rescue, dynamic, mission
 from algorithms.motion import simulate
 from algorithms.deploy import compare, SCHEMA as DEPLOY_SCHEMA
 from algorithms.radio import radio_snapshot
 from algorithms.world import DEFAULT, generate, SCHEMA
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.8.0-rc.1"
+VERSION = "0.9.0-rc.1"
 MAX_BODY = 2_000_000
-STATIC = {"/dynamic.html": ROOT/"dynamic.html", "/rescue.html": ROOT/"rescue.html", "/": ROOT/"启动.html", "/lab.html": ROOT/"lab.html", "/demo.html": ROOT/"demo.html"}
+STATIC = {path: ROOT/"启动.html" for path in
+          ("/", "/dynamic.html", "/rescue.html", "/lab.html", "/demo.html", "/index.html")}
 STATIC.update({"/frontend/"+p.name: p for p in (ROOT/"frontend").iterdir()
-               if p.suffix in (".css", ".js", ".svg") and p.is_file() and not p.is_symlink()})
-MIME = {".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml"}
+               if p.suffix in (".css", ".js", ".svg", ".jpg") and p.is_file() and not p.is_symlink()})
+MIME = {".jpg": "image/jpeg", ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml"}
 
 
 def canonical(data):
@@ -63,7 +64,7 @@ def app(env, start_response):
         if path in STATIC:
             f = STATIC[path]
             return send("200 OK", f.read_bytes(), MIME[f.suffix])
-    if path not in ("/api/v1/world", "/api/v1/verify", "/api/v1/simulate", "/api/v1/radio", "/api/v1/deploy", "/api/v1/batch", "/api/v1/rescue", "/api/v1/dynamic"):
+    if path not in ("/api/v1/world", "/api/v1/verify", "/api/v1/simulate", "/api/v1/radio", "/api/v1/deploy", "/api/v1/batch", "/api/v1/rescue", "/api/v1/dynamic", "/api/v1/mission"):
         return send("404 Not Found", {"error": "未知路径"})
     if method != "POST":
         return send("405 Method Not Allowed", {"error": "只接受 POST"})
@@ -74,7 +75,7 @@ def app(env, start_response):
         if not 0 < size <= MAX_BODY:
             return send("413 Payload Too Large", {"error": "请求体大小无效"})
         obj = json.loads(env["wsgi.input"].read(size).decode("utf-8"))
-        result = {"world": generate, "verify": verify, "simulate": simulate, "radio": radio_snapshot, "deploy": compare, "batch": batch.execute, "rescue": rescue.execute, "dynamic": dynamic.execute}[path.rsplit("/", 1)[1]](obj)
+        result = {"world": generate, "verify": verify, "simulate": simulate, "radio": radio_snapshot, "deploy": compare, "batch": batch.execute, "rescue": rescue.execute, "dynamic": dynamic.execute, "mission": mission.execute}[path.rsplit("/", 1)[1]](obj)
         return send("200 OK", result)
     except (ValueError, RecursionError, OverflowError):
         return send("400 Bad Request", {"error": "配置、格式或场景内容不匹配"})
@@ -86,6 +87,7 @@ def main():
     modes.add_argument("--generate", action="store_true")
     modes.add_argument("--verify", type=Path)
     modes.add_argument("--simulate", type=Path, help="从运行配置生成完整轨迹")
+    modes.add_argument("--mission", type=Path, help="统一三维通信任务")
     modes.add_argument("--dynamic", type=Path, help="复算动态救援配对实验")
     modes.add_argument("--rescue", type=Path, help="W07 复算三维救援实验")
     modes.add_argument("--batch", type=Path, help="运行或复算配对实验")
@@ -95,10 +97,11 @@ def main():
     parser.add_argument("--port", type=int, default=8848)
     parser.add_argument("--open", action="store_true")
     args = parser.parse_args()
-    if args.dynamic:
-        data = json.loads(args.dynamic.read_text("utf-8-sig"))
-        full = isinstance(data, dict) and data.get("schema") == dynamic.SCHEMA
-        result = dynamic.execute(data.get("request") if full else data)
+    if args.dynamic or args.mission:
+        engine = mission if args.mission else dynamic
+        data = json.loads((args.mission or args.dynamic).read_text("utf-8-sig"))
+        full = isinstance(data, dict) and data.get("schema") == engine.SCHEMA
+        result = engine.execute(data.get("request") if full else data)
         if full and canonical(data) != canonical(result):
             raise ValueError("动态实验复算不一致")
         sys.stdout.buffer.write(canonical(result)+b"\n")

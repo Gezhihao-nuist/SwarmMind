@@ -6,6 +6,7 @@
 
 | 方法与路径 | 请求 | 成功响应 |
 |---|---|---|
+| POST /api/v1/mission | examples/mission.json | 当前工作台的 swarmmind.mission/1 双策略记录 |
 | GET / | 空 | 启动页，前端仅提供列入白名单的资源 |
 | GET /api/v1/health | 空 | version、schema |
 | POST /api/v1/world | 与 examples/base.json 相同的七字段对象 | 完整场景 |
@@ -96,4 +97,8 @@ GET /rescue.html 提供回放入口。离线回放与 HTTP 响应共用 swarmmin
 
 POST /api/v1/dynamic 与 python3 -m backend.app --dynamic examples/dynamic.json 接收同一 JSON。请求严格匹配样例字段。size_m 取 500、1000、2000，users 为 1 至 480，fixed_pct 为 0 至 100，seed 为 1 至 999999。整数不接受布尔值。events 最多 24 条，at 取 [0,598] 偶数秒，kind 取 storm、flood、outage。仅 outage 要求 uav（从 1 开始的机号，上限依次为 9、25、64）。允许重叠，生效区间左闭右开，分别持续 180、180、90 秒。
 
-返回 schema、request 和 runs（hold、adaptive）。每组含 summary 与 series。series 为 0 至 600 秒每 2 秒的网络与人群指标。初始快照不积分，后续按右端点计服务与失联时间。完整返回可重新送入 CLI 校验。前端另保留可查看的逐个体轨迹，按请求确定性生成，不经网络上传。GET /dynamic.html 为控制台。旧端点不变。
+返回 schema、request 和 runs（hold、adaptive）。每组含 summary 与 series。series 为 0 至 600 秒每 2 秒的网络与人群指标。初始快照不积分，后续按右端点计服务与失联时间。完整返回可重新送入 CLI 校验。前端另保留可查看的逐个体轨迹，按请求确定性生成，不经网络上传。GET /dynamic.html 现为统一入口别名。旧端点不变。
+
+## W09-U　swarmmind.mission/1
+
+同一入口使用 POST /api/v1/mission，或 python3 -m backend.app --mission examples/mission.json。沿用动态配置，另需整数 access_dbm（5 至 20）和 backhaul_dbm（15 至 30），单位 dBm。返回 schema、request、runs。每个策略沿用按两秒采样的 series 与 summary，新增每帧 blocked（最近可达机与用户之间被主楼遮挡的近距候选人数，详见模型）。CLI 接受完整 JSON 进行严格复核。以旧版输入运行旧端点可复算历史实验。新版入口、兼容链接及服务主页共用一份 HTML。

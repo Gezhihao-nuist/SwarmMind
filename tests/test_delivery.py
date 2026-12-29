@@ -18,14 +18,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DeliveryTests(unittest.TestCase):
     def test_local_pages(self):
-        self.assertIn(VERSION, (ROOT/'frontend/app.js').read_text('utf8'))
+        self.assertIn(VERSION, (ROOT/'frontend/workspace.js').read_text('utf8'))
         for url in ('/', '/lab.html', '/demo.html', '/rescue.html'):
             code, data = request(url)
             self.assertEqual(code, 200)
             a = Assets()
             a.feed(data.decode('utf8'))
             self.assertEqual(len(a.ids), len(set(a.ids)))
-            self.assertIn('frontend/rescue.js' if url=='/rescue.html' else 'frontend/deploy.js', a.paths)
+            self.assertIn('frontend/workspace.js', a.paths)
             for path in a.paths:
                 self.assertTrue(path.startswith('frontend/'))
                 self.assertEqual(request('/'+path), (200, (ROOT/path).read_bytes()))
