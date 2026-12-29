@@ -46,7 +46,9 @@ def main():
         raise ValueError('W08 default mismatch')
     if mission.execute(read('examples/mission.json'))!=read('evidence/W09/default.json'):
         raise ValueError('W09 mission mismatch')
-    print("PASS: W09 unified entry and paired mission, W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
+    if mission.execute(read('examples/city.json'))!=read('evidence/W10/harbor.json'):
+        raise ValueError('W10 city mismatch')
+    print("PASS: W10 city, W09 unified entry and paired mission, W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
 
 if __name__=="__main__":
     main()

@@ -155,7 +155,7 @@ def dist2(a, b):
 def routes(drones, off, size, radio=None):
     """BFS rooted at the central gateway. Parent 0 = gateway, -1 = unreachable."""
     parent = [-1]*len(drones)
-    queue = [(0, (size//2, size//2))]
+    queue = [(0, getattr(radio,'gateway',(size//2, size//2)))]
     for node, a in queue:
         limit = RELAY if radio is None else radio.relay[bool(node)]
         for j, b in enumerate(drones):
@@ -290,6 +290,8 @@ class Fleet:
                                 max_gap_s=max(self.gap), distance_dm=delta))
         if radio:
             self.series[-1]["blocked"] = radio.blocked
+            if hasattr(s,'waiting'):
+                self.series[-1]['waiting']=sum(s.waiting)
 
 
 def execute(c):

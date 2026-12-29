@@ -9,3 +9,4 @@ evidence/W04/browser-*.csv binary
 *.pdf binary
 *.blend binary
 frontend/valley.js binary
+frontend/city-kit.js binary

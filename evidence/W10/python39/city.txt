@@ -1,0 +1,6 @@
+harbor 301 frames matched, including routes, people and both policies
+valley 301 frames matched, including routes, people and both policies
+plain 301 frames matched, including routes, people and both policies
+random 301 frames matched, including routes, people and both policies
+cut waiting at 180 s: 102
+detour waiting at 180 s: 0

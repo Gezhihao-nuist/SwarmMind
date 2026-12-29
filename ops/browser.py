@@ -7,11 +7,11 @@ from wsgiref.simple_server import make_server
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from backend.app import app
+from backend.app import app, LocalServer
 
 
 def main():
-    with make_server('127.0.0.1',0,app) as server:
+    with make_server('127.0.0.1',0,app,server_class=LocalServer) as server:
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
         try:

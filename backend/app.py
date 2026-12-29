@@ -4,7 +4,8 @@ import json
 import sys
 import webbrowser
 from pathlib import Path
-from wsgiref.simple_server import make_server
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import make_server, WSGIServer
 from algorithms import batch, rescue, dynamic, mission
 from algorithms.motion import simulate
 from algorithms.deploy import compare, SCHEMA as DEPLOY_SCHEMA
@@ -12,13 +13,24 @@ from algorithms.radio import radio_snapshot
 from algorithms.world import DEFAULT, generate, SCHEMA
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.9.0-rc.1"
+class LocalServer(ThreadingMixIn, WSGIServer):
+    """Concurrent local asset delivery, including browsers that pre-open idle sockets."""
+    request_queue_size = 64
+    daemon_threads = True
+
+    def get_request(self):
+        conn, address = super().get_request()
+        conn.settimeout(30)
+        return conn, address
+
+
+VERSION = "0.10.0-rc.1"
 MAX_BODY = 2_000_000
 STATIC = {path: ROOT/"启动.html" for path in
           ("/", "/dynamic.html", "/rescue.html", "/lab.html", "/demo.html", "/index.html")}
 STATIC.update({"/frontend/"+p.name: p for p in (ROOT/"frontend").iterdir()
-               if p.suffix in (".css", ".js", ".svg", ".jpg") and p.is_file() and not p.is_symlink()})
-MIME = {".jpg": "image/jpeg", ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml"}
+               if p.suffix in (".css", ".js", ".svg", ".jpg", ".png") and p.is_file() and not p.is_symlink()})
+MIME = {".png":"image/png", ".jpg": "image/jpeg", ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml"}
 
 
 def canonical(data):
@@ -100,7 +112,7 @@ def main():
     if args.dynamic or args.mission:
         engine = mission if args.mission else dynamic
         data = json.loads((args.mission or args.dynamic).read_text("utf-8-sig"))
-        full = isinstance(data, dict) and data.get("schema") == engine.SCHEMA
+        full = isinstance(data, dict) and data.get("schema") in ((mission.SCHEMA,mission.CITY_SCHEMA) if args.mission else (dynamic.SCHEMA,))
         result = engine.execute(data.get("request") if full else data)
         if full and canonical(data) != canonical(result):
             raise ValueError("动态实验复算不一致")
@@ -153,7 +165,7 @@ def main():
         return
     if args.config:
         parser.error("--config 需要 --generate")
-    with make_server("127.0.0.1", args.port, app) as http:
+    with make_server("127.0.0.1", args.port, app, server_class=LocalServer) as http:
         url = f"http://127.0.0.1:{http.server_port}/"
         print("SwarmMind", url, "Ctrl+C 停止", flush=True)
         if args.open:

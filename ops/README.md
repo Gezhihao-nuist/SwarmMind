@@ -1,3 +1,11 @@
+# W10-C · 当前城市工作台
+
+[使用与架构](../docs/城市建造.md) · [验收与可复现实验](../evidence/W10/验收.md)。默认页面先进入建造，开始仿真后沿用同一工作台。切换或导入新草图后重新运行。
+
+本地命令为 python3 -m backend.app --open 和 python3 -m backend.app --mission examples/city.json。HTTP 后台可并发分发静态资源。自检 python3 ops/preflight.py，回归 python3 ops/verify.py --require-node --ui。Windows 可用 py -3。回退到 v0.9.0-rc.1 前保存本轮草图与实验，旧版不支持新城市。含文稿的本地工程不得直接推送公开库。
+
+以下为此前阶段归档。
+
 # 本机运维手册
 
 ## 当前版本 0.9.0-rc.1

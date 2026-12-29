@@ -102,3 +102,7 @@ POST /api/v1/dynamic 与 python3 -m backend.app --dynamic examples/dynamic.json 
 ## W09-U　swarmmind.mission/1
 
 同一入口使用 POST /api/v1/mission，或 python3 -m backend.app --mission examples/mission.json。沿用动态配置，另需整数 access_dbm（5 至 20）和 backhaul_dbm（15 至 30），单位 dBm。返回 schema、request、runs。每个策略沿用按两秒采样的 series 与 summary，新增每帧 blocked（最近可达机与用户之间被主楼遮挡的近距候选人数，详见模型）。CLI 接受完整 JSON 进行严格复核。以旧版输入运行旧端点可复算历史实验。新版入口、兼容链接及服务主页共用一份 HTML。
+
+## W10-C　swarmmind.mission/2
+
+POST /api/v1/mission 和 --mission 延用原请求并添加 city。city 包含 name、terrain（harbor / plain / valley）、zones（100 个字符按行排列）、roads（已排序且唯一的 0…219 号路段）、gateway（0…120 号交叉口）、closure（中断路段编号或 null）。横向段号为行 × 10 + 列，纵向段号为 110 + 行 × 11 + 列。无 city 时仍按原版 /1 复算。独立城市草图使用 swarmmind.city/1，允许未接通的半成品。

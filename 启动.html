@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="frontend/tile-b0.png">
 <title>SwarmMind · 应急通信仿真</title>
 <link rel="stylesheet" href="frontend/workspace.css">
+<link rel="stylesheet" href="frontend/builder.css">
 <script defer src="frontend/valley.js"></script>
 <script defer src="frontend/radio.js"></script>
 <script defer src="frontend/dynamic.js"></script>
+<script defer src="frontend/city-kit.js"></script>
+<script defer src="frontend/city.js"></script>
+<script defer src="frontend/builder.js"></script>
 <script defer src="frontend/mission.js"></script>
 <script defer src="frontend/valley-renderer.js"></script>
 <script defer src="frontend/workspace.js"></script>
 </head>
-<body>
+<body class="building">
 <header>
   <div class="brand">
     <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -24,7 +29,15 @@
     <b>SwarmMind</b>
   </div>
   <h1>应急通信仿真</h1>
-  <nav>
+  <button id="cities" class="editOnly" title="选择城市、导入或新建"><i data-i="map"></i><span id="cityName"></span><i data-i="up"></i></button>
+  <nav class="editOnly" id="buildNav">
+    <button id="undo" class="square" title="撤销 ⌘Z" aria-label="撤销"><i data-i="reset"></i></button>
+    <button id="redo" class="square" title="重做 ⌘⇧Z" aria-label="重做"><i data-i="reset"></i></button>
+    <button id="saveCity" title="下载城市 JSON" aria-label="保存城市"><i data-i="download"></i><span>保存城市</span></button>
+    <button class="primary" id="launch"><i data-i="play"></i>开始仿真</button>
+  </nav>
+  <nav id="runNav">
+    <button id="editCity" aria-label="返回建造"><i data-i="build"></i><span>返回建造</span></button>
     <button data-open="settings" aria-label="场景设置"><i data-i="settings"></i><span>场景设置</span></button>
     <button data-open="compare" aria-label="实验对比"><i data-i="compare"></i><span>实验对比</span></button>
     <button class="primary" data-open="events" aria-label="添加事件"><i data-i="plus"></i><span>添加事件</span></button>
@@ -34,10 +47,43 @@
 <main>
   <div id="world">
     <canvas id="ground"></canvas><canvas id="terrain" hidden></canvas>
-    <canvas id="overlay" aria-label="河谷镇三维通信场景。拖动旋转，右键平移，滚轮缩放，点击人员或无人机查看路径"></canvas>
+    <canvas id="overlay" aria-label="城市建造与通信场景。拖动旋转，右键平移，滚轮缩放，点击人员或无人机查看路径"></canvas>
   </div>
+  <aside id="buildInfo" class="surface editOnly">
+    <div class="row"><h2>城市建造</h2><button id="buildConfig" class="tiny" aria-label="城市参数" title="城市参数"><i data-i="settings"></i></button></div>
+    <div class="meta" id="cityScale"></div>
+    <div class="stat"><i data-i="road"></i>道路总长<b id="roadStat"></b></div>
+    <div class="stat"><i data-i="build"></i>已建街区<b id="zoneStat"></b></div>
+    <div class="stat"><i data-i="pin"></i>可用安置点<b id="shelterStat"></b></div>
+    <div id="cityAlert" hidden></div>
+    <button id="changeCity" class="link"><i data-i="plus"></i>新建或切换城市</button>
+  </aside>
+  <div id="construction" class="editOnly">
+    <div id="tip"><span id="instruction">正在载入城市模型…</span><b id="readout"></b></div>
+    <div id="palette" role="toolbar" aria-label="建造工具"></div>
+  </div>
+  <dialog id="atlas">
+    <div class="row"><h2>选择城市</h2><button class="tiny" id="atlasClose" aria-label="关闭城市选择"><i data-i="close"></i></button></div>
+    <div id="templates"></div>
+    <label class="vacant"><input type="checkbox" id="landOnly"> 仅使用所选地形，从空地开始建造</label>
+    <div class="row"><button id="roll"><i data-i="reset"></i>随机生成</button>
+    <button id="importCity" class="primary"><i data-i="download"></i>导入城市或实验</button></div>
+    <p>切换后可撤销。用“保存城市”下载草图，方便换电脑继续搭建。</p>
+  </dialog>
+  <dialog id="citySettings">
+   <form id="cityForm">
+    <div class="row"><h2>城市参数</h2><button type="button" class="tiny" id="configClose" aria-label="关闭城市参数"><i data-i="close"></i></button></div>
+    <section>
+      <label>城市名称<input id="newName" maxlength="24" required></label>
+      <label>地图边长<select id="newSize"><option value="500">500 米 · 9 架无人机</option><option value="1000">1 公里 · 25 架无人机</option><option value="2000">2 公里 · 64 架无人机</option></select></label>
+      <div class="fields"><label>仿真人数<input type="number" id="newUsers" min="1" max="480" required></label><label>固定占比 %<input type="number" id="newFixed" min="0" max="100" required></label></div>
+      <p>修改边长会等比缩放路网，按新机群重设默认灾情时间表。</p>
+      <button class="wide primary">应用参数</button>
+    </section>
+   </form>
+  </dialog>
   <aside id="summary" class="surface">
-    <div class="row title"><h2>河谷镇震后救援</h2><button id="collapse" class="tiny" aria-label="折叠概览" aria-expanded="true"><i data-i="up"></i></button></div>
+    <div class="row title"><h2><span id="scenarioName"></span></h2><button id="collapse" class="tiny" aria-label="折叠概览" aria-expanded="true"><i data-i="up"></i></button></div>
     <div class="meta"><span id="size"></span><span id="population"></span><span class="climate"><i data-i="sun" id="weatherIcon"></i><span id="weather">晴</span></span></div>
     <div id="facts">
       <div id="coverage">
@@ -47,6 +93,7 @@
       <div class="stat"><i data-i="people"></i>已服务人数<b id="served"></b></div>
       <div class="stat"><i data-i="drone"></i>联网无人机<b id="online"></b></div>
       <div class="stat"><i data-i="shield"></i>固定求救在线<b id="fixedOnline"></b></div>
+      <div class="stat" id="evacStat"><i data-i="pin"></i>已安置 / 待通行<b id="evac"></b></div>
       <div class="row mode"><span id="policy"></span><button data-open="compare" class="link">切换策略 <i data-i="next"></i></button></div>
     </div>
   </aside>
@@ -95,13 +142,13 @@
         <input id="fixed" type="range" min="0" max="100">
         <p id="mix"></p>
         <label>灾情方案<select id="preset">
-          <option value="sample">风雨、封桥、单机故障</option><option value="clear">晴天无事件</option>
+          <option value="sample">风雨、封路、单机故障</option><option value="clear">晴天无事件</option>
           <option value="random">按种子生成</option><option value="custom">保留当前事件</option>
         </select></label>
         <details><summary>通信参数</summary><div class="fields">
           <label>接入功率 dBm<input id="access" min="5" max="20" type="number" required></label>
           <label>回传功率 dBm<input id="back" min="15" max="30" type="number" required></label></div>
-          <p>飞行高度 68 m，采用三维距离与楼体遮挡。功率均为实验设定值。</p>
+          <p>飞行高度 <span id="altitude">112</span> m，采用三维距离与楼体遮挡。功率均为实验设定值。</p>
         </details>
         <button id="apply" class="primary wide">应用并回到起点</button>
       </form>
@@ -117,9 +164,9 @@
     </section>
     <section id="events" hidden>
       <label>事件开始时刻<select id="when"></select></label>
-      <div class="fields"><button data-kind="storm"><i data-i="rain"></i>风雨带</button><button data-kind="flood"><i data-i="water"></i>封闭中桥</button></div>
+      <div class="fields"><button data-kind="storm"><i data-i="rain"></i>风雨带</button><button data-kind="flood"><i data-i="water"></i>道路中断</button></div>
       <div class="fields"><select id="failed" aria-label="故障无人机"></select><button data-kind="outage"><i data-i="off"></i>电台故障</button></div>
-      <p>风雨影响人员及飞行速度，封桥触发绕行，均持续 3 分钟。电台故障持续 90 秒。</p>
+      <p>风雨影响人员及飞行速度，封路触发绕行，均持续 3 分钟。电台故障持续 90 秒。</p>
       <div class="row"><h3>事件时间表</h3><button class="link" id="clear">清空事件</button></div>
       <div id="eventList"></div>
     </section>
@@ -139,7 +186,7 @@
       <button id="verify" class="wide">后台复算</button>
       <h3>地图操作</h3><p id="engine">三维视图左键旋转，右键平移，滚轮缩放。俯视图直接拖动平移。</p>
       <p>点选用户或无人机查看回传路径，按空格播放或暂停。时间轴标记可直接跳到事件。</p>
-      <h3>模型边界</h3><p>河谷镇为合成地形。每 2 秒更新一次。接入与回传分别使用 2.4 GHz、5.8 GHz，门限为 24、23 dB。主楼体遮挡附加损耗 12 dB。</p>
+      <h3>模型边界</h3><p>地图为合成地形。每 2 秒更新一次。接入与回传分别使用 2.4 GHz、5.8 GHz，门限为 24、23 dB。主楼体遮挡附加损耗 12 dB。</p>
       <p>在线表示能够通过无人机接入地面网关。尚未计入拥塞与衰落。无人机图标放大显示。结果仅用于仿真对照。</p>
       <p id="version"></p>
     </section>

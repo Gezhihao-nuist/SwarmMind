@@ -107,7 +107,7 @@
   }
   const dist2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2;
   function routes(drones,off,size,radio) {
-    const parent=Array(drones.length).fill(-1), queue=[[0,[size/2,size/2]]];
+    const parent=Array(drones.length).fill(-1), queue=[[0,radio?.gateway||[size/2,size/2]]];
     for (const [node,a] of queue) {
       const limit=radio?radio.relay[+!!node]:RELAY;
       for (let i=0;i<drones.length;i++) {
@@ -217,13 +217,14 @@
       const row={t,served,fixed,arrived:frame.arrived.filter(Boolean).length,
         connected:parent.filter(x=>x>=0).length,handoffs:changes,max_gap_s:gap,distance_dm:delta};
       if(radio)row.blocked=radio.blocked;
+      if(frame.waiting)row.waiting=frame.waiting.filter(Boolean).length;
       this.series.push(row);
       frame[this.policy]={drones:drones.slice(),parent,via:this.via.slice(),gap:this.gap.slice(),
         row, margins, totals:{...z}};
     }
   }
-  function simulate(request,radio) {
-    const s=new Scene(request), frames=[], runs={};
+  function simulate(request,radio,s=new Scene(request)) {
+    const frames=[], runs={};
     const fleets=['hold','adaptive'].map(k=>new Fleet(s,k));
     for (let t=0;t<=600;t+=2) {
       const frame=s.step(t);
@@ -233,5 +234,5 @@
     for (const {policy,series,summary} of fleets) runs[policy]={series,summary};
     return {data:{schema:SCHEMA,request,runs},frames,kinds:s.kinds,fixed:s.fixed};
   }
-  (globalThis.Swarm ||= {}).Dynamic={simulate,validate,wet,neighbours,GRID,DURATION,SCHEMA,ACCESS};
+  (globalThis.Swarm ||= {}).Dynamic={simulate,validate,weather,wet,neighbours,GRID,DURATION,SCHEMA,ACCESS};
 })();

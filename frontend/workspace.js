@@ -4,6 +4,11 @@
 const $=id=>document.getElementById(id), all=sel=>Array.from(document.querySelectorAll(sel));
 const text=(id,s)=>$(id).textContent=s, node=(tag,s)=>{const n=document.createElement(tag);n.textContent=s;return n;};
 const paths={
+ build:'M3 21V6h8v15m0-12h10v12M2 21h20M6 10h2m-2 4h2m6-1h4m-4 4h4',
+ road:'M5 21 8 3m11 18L16 3m-4 1v3m0 3v4m0 3v4',
+ view:'M3 12h18M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4m10-8 4 4-4 4',
+ cut:'M3 7h18v9H3zM5 16v5m14-5v5M3 12l5-5m-2 9 9-9m-2 9 8-8m-2 8 2-2',
+ bulldoze:'M3 18h14l4-8-7-6-12 12 5 5h15M7 11l7 6',
  settings:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h4m4 0h10M8 4v4m8 2v4m-7 2v4',
  compare:'M4 3v17h17M9 16V9m5 7V5m5 11v-4',
  plus:'M12 5v14M5 12h14',minus:'M5 12h14',more:'M5 12h.1m6.9 0h.1m6.9 0h.1',
@@ -40,7 +45,7 @@ const labels=['固定求救','步行疏散','救援队'];
 const defaults={size_m:1000,users:240,seed:2026,fixed_pct:30,access_dbm:11,backhaul_dbm:27};
 const options={people:true,links:true,rings:false,weather:true,sites:true,names:false,trails:false};
 const switches={people:'地面人员',links:'无人机回传',rings:'理论接入范围（不含遮挡）',weather:'移动风雨区',sites:'网关与安置点标注',names:'无人机编号',trails:'最近 30 秒航迹'};
-let sim,c,k=0,policy='adaptive',focus=null,following=false,panel='',preset='sample';
+let builder,sim,c,k=0,policy='adaptive',focus=null,following=false,panel='',preset='sample';
 let playing=false,last=0,fraction=0,timer,rendered=0;
 const frame=()=>sim.frames[k],fleet=()=>frame()[policy];
 const map=Swarm.Valley(id=>{
@@ -85,6 +90,11 @@ function open(name){
 function configure(request,mode,keep=false,verify=null){
   const result=M.simulate(request);
   if(verify&&!equal(verify,result.data))throw Error('实验记录与复算不一致，已保留当前任务');
+  const fromEditor=builder?.active&&request===builder.request;
+  builder?.leave();
+  $('overlay').style.cursor='grab';
+  text('scenarioName',request.city?.name||'河谷镇震后救援');
+  text('altitude',request.city?'112':'68');$('evacStat').hidden=!request.city;
   c=request;sim=result;preset=mode;
   if(!keep){k=0;focus=null;following=false;}
   fraction=0;play(false);
@@ -101,9 +111,9 @@ function configure(request,mode,keep=false,verify=null){
     $('failed').value=String(Math.ceil(n/2));
   }
   makeEvents();
-  if(!keep){open('');map.fit();}else update();
+  if(!keep){open('');if(!fromEditor)map.fit();}else update();
 }
-function reset(){policy='adaptive';configure({...defaults,events:plan(1000,2026,'sample')},'sample');}
+function reset(){policy='adaptive';configure({...defaults,...(c?.city?{city:c.city,access_dbm:14}:{}),events:plan(1000,2026,'sample')},'sample');}
 function settings(){
   for(const [id,key] of Object.entries({range:'size_m',users:'users',seed:'seed',fixed:'fixed_pct',access:'access_dbm',back:'backhaul_dbm'}))$(id).value=String(c[key]);
   $('preset').value=preset;mix();
@@ -120,10 +130,11 @@ $('config').onsubmit=e=>{
   const size=+$('range').value, seed=+$('seed').value, mode=$('preset').value;
   const events=plan(size,seed,mode);
   if(events.some(e=>e.uav>D.GRID[size]**2))return notice('新机群没有原故障机号，请更换事件方案');
-  configure({size_m:size,users:+$('users').value,seed,fixed_pct:+$('fixed').value,access_dbm:+$('access').value,backhaul_dbm:+$('back').value,events},mode);
+  configure({...(c.city?{city:c.city}:{}),size_m:size,users:+$('users').value,seed,fixed_pct:+$('fixed').value,access_dbm:+$('access').value,backhaul_dbm:+$('back').value,events},mode);
 };
 $('defaults').onclick=reset;
-const eventName=e=>e.kind==='outage'?uid(e.uav)+' 故障':e.kind==='storm'?'局地风雨':'中桥封闭';
+const eventName=e=>e.kind==='outage'?uid(e.uav)+' 故障':e.kind==='storm'?'局地风雨':cutName();
+function cutName(){return !c.city||Swarm.City.bridge(c.city,Swarm.City.closure(c.city))?'桥梁中断':'道路中断';}
 for(let t=0;t<=598;t+=2)$('when').add(new Option(clock(t),String(t)));
 function makeEvents(){
   const list=$('eventList'),pins=$('pins');list.replaceChildren();pins.replaceChildren();
@@ -203,11 +214,12 @@ function inspect(){
   const a=fleet(),f=frame(),user=focus[0]==='P',i=+focus.slice(1)-1;
   const p=user?f.people[i]:a.drones[i],down=f.w.off.includes(i+1);
   text('identity',user?pid(i+1)+' · '+labels[sim.kinds[i]]:uid(i+1)+' · 无人机');
-  const values=[['平面坐标',p.join(', ')+' m'],['高度',user?'1.5 m':'68 m']];
+  const values=[['平面坐标',p.join(', ')+' m'],['高度',user?'1.5 m':c.city?'112 m':'68 m']];
   let v=user?a.via[i]:i+1;
   if(user){
     values.push(['通信状态',v?'已接入':('失联 '+a.gap[i]+' s')],['接入余量',v?a.margins[i].toFixed(1)+' dB':'—']);
-    if(sim.kinds[i]===1)values.push(['疏散状态',f.arrived[i]?'已安置':'前往安置点']);
+    if(sim.kinds[i]===2&&f.waiting?.[i])values.push(['通行状态','等待道路恢复']);
+    if(sim.kinds[i]===1)values.push(['疏散状态',f.arrived[i]?'已安置':f.waiting?.[i]?'等待道路恢复':'前往安置点']);
   }else{
     values.push(['通信状态',down?'电台故障':a.parent[i]<0?'回传中断':'联网'],
       ['服务用户',a.via.filter(n=>n===v).length+' 人']);
@@ -238,16 +250,20 @@ for(const [id,name] of Object.entries(switches)){
   input.onchange=()=>{options[id]=input.checked;update();};
   label.append(input);$('switches').append(label);
 }
-function draw(){map.draw({sim,k,fraction,focus,policy,options});}
+function draw(){
+  if(builder?.active)map.draw({editor:builder});
+  else if(sim)map.draw({sim,k,fraction,focus,policy,options});
+}
 function update(){
+  if(builder?.active||!sim){draw();return;}
   const f=frame(),s=fleet().row,w=f.w,t=2*k;
   $('time').value=String(t);$('time').style.setProperty('--progress',(t/6)+'%');
-  text('stamp',clock(t));$('step').disabled=k===300;
+  text('stamp',clock(t));if(c.city)text('evac',s.arrived+' / '+s.waiting);$('step').disabled=k===300;
   text('percent',(100*s.served/c.users).toFixed(1));text('served',s.served+' / '+c.users);
   text('online',s.connected+' / '+fleet().drones.length);text('fixedOnline',sim.fixed?s.fixed+' / '+sim.fixed:'—');
   text('policy',policy==='hold'?'定点悬停':'自适应部署');
   icon($('weatherIcon'),w.fronts.length?'rain':'sun');text('weather',w.fronts.length?'风雨':'晴');
-  const live=[w.flood?'中桥封闭':'',w.off.length?('电台故障 '+w.off.map(uid).slice(0,3).join(' ')+(w.off.length>3?' 等':'')):''].filter(Boolean);
+  const live=[w.flood?cutName():'',w.off.length?('电台故障 '+w.off.map(uid).slice(0,3).join(' ')+(w.off.length>3?' 等':'')):''].filter(Boolean);
   $('active').hidden=!live.length;text('active',live.join('　·　'));
   $('legend').hidden=!options.people||!!panel;
   all('[data-policy]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.policy===policy));
@@ -272,6 +288,7 @@ $('play').onclick=()=>{if(k>=300)jump(0);play(!playing);};
 $('step').onclick=()=>jump(k*2+2);$('reset').onclick=()=>jump(0);
 $('time').oninput=()=>jump(+$('time').value);
 document.addEventListener('keydown',e=>{
+  if(builder?.active)return;
   if(e.key==='Escape')open('');
   if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,input,select,summary')){e.preventDefault();$('play').click();}
 });
@@ -293,9 +310,9 @@ function equal(a,b){
   if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
   return Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>Object.hasOwn(a,k)&&equal(a[k],b[k]));
 }
-function download(content,ext){
+function download(content,ext,filename){
   const el=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type:ext==='json'?'application/json':'text/csv'}));
-  el.href=url;el.download='SwarmMind-'+c.size_m+'m-'+c.seed+'.'+ext;el.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  el.href=url;el.download=filename||'SwarmMind-'+c.size_m+'m-'+c.seed+'.'+ext;el.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 $('save').onclick=()=>download(JSON.stringify(sim.data),'json');
 $('export').onclick=()=>{
@@ -308,7 +325,10 @@ $('file').onchange=async()=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;
   try{
     if(f.size>2000000)throw Error('文件超过 2 MB');
-    const raw=JSON.parse(await f.text()),full=raw?.schema===M.schema;
+    const raw=JSON.parse(await f.text()),full=[M.schema,M.citySchema].includes(raw?.schema);
+    if(raw?.schema==='swarmmind.city/1'){
+      play(false);open('');builder.importDraft(raw.request);return;
+    }
     if(raw?.schema===D.SCHEMA){
       const prev=D.simulate(raw.request);
       if(!equal(prev.data,raw))throw Error('旧版记录未通过核对');
@@ -330,6 +350,22 @@ $('verify').onclick=async()=>{
   }catch{notice('无法连接本机仿真服务');}
   finally{$('verify').disabled=false;text('verify','后台复算');}
 };
-text('version','SwarmMind 0.9.0-rc.1 · 合成场景');
-reset();window.addEventListener('resize',update);requestAnimationFrame(tick);
+text('version','SwarmMind 0.10.0-rc.1 · 合成场景');
+builder=Swarm.Builder.init({
+  initial:{...defaults,access_dbm:14,city:Swarm.City.template('harbor'),events:plan(1000,2026,'sample')},
+  draw,notice,icon,fit:()=>map.fit(),
+  valid(req){
+    const {city,access_dbm,backhaul_dbm,...base}=req;
+    Swarm.City.validate(city);D.validate(base);
+    if(!Number.isInteger(access_dbm)||access_dbm<5||access_dbm>20||!Number.isInteger(backhaul_dbm)||backhaul_dbm<15||backhaul_dbm>30)throw Error('城市通信参数无效');
+  },
+  resize(req,size){return size===req.size_m?req:{...req,size_m:size,events:plan(size,req.seed,'sample')};},
+  save(req){download(JSON.stringify({schema:'swarmmind.city/1',request:req},null,2),'json','SwarmMind-city-'+req.city.name.replace(/[^a-z0-9一-龥_-]/gi,'_')+'.json');},
+  launch(req){
+    policy='adaptive';
+    try{configure(req,'custom');play(true);}catch(err){notice(err.message);}
+  }
+});
+$('editCity').onclick=()=>{play(false);open('');builder.enter(c);};
+builder.enter();window.addEventListener('resize',update);requestAnimationFrame(tick);
 })();
