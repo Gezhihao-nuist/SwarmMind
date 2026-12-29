@@ -1,0 +1,1 @@
+PASS: 25 Python/JS trajectories, 30898 agent states, 0..600 ticks

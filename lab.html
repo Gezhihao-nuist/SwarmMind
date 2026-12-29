@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配对实验 | SwarmMind 群智</title>
+<link rel="stylesheet" href="frontend/lab.css">
+<script defer src="frontend/world.js"></script>
+<script defer src="frontend/motion.js"></script>
+<script defer src="frontend/radio.js"></script>
+<script defer src="frontend/deploy.js"></script>
+<script defer src="frontend/batch.js"></script>
+<script defer src="frontend/archive.js"></script>
+<script defer src="frontend/lab.js"></script>
+</head>
+<body>
+<header>
+  <a id="back" href="启动.html">‹　仿真工作台</a><h1>配对实验</h1>
+  <span id="origin"></span>
+  <nav><button id="reference">验证样本</button><button id="load">导入复算</button><input hidden type="file" id="file" accept=".json">
+  <button id="save">实验 JSON</button><button id="csv">明细 CSV</button><button id="print">打印报告</button></nav>
+</header>
+<main>
+  <details id="panel">
+    <summary>配置实验 <span id="configNote"></span></summary>
+    <form id="form">
+      <fieldset><legend>环境预设</legend>
+        <label><input type="checkbox" name="kind" value="bamboo">竹林</label>
+        <label><input type="checkbox" name="kind" value="plain">平原</label>
+        <label><input type="checkbox" name="kind" value="city">城市</label>
+        <label><input type="checkbox" name="kind" value="hills">丘陵</label>
+      </fieldset>
+      <label class="wide">种子（逗号分隔）<input type="text" id="seeds" maxlength="1200"></label>
+      <label>故障机编号<input type="text" id="faults" placeholder="U01,U02" maxlength="80"></label>
+      <label>事件步<input id="event" type="number" min="1" max="600" required></label>
+      <label>总步数<input id="steps" type="number" min="1" max="600" required></label>
+      <button type="submit" id="run">运行对照</button>
+    </form>
+    <p>每组使用 10 架无人机、60 位静止用户和 120 m 见方场地。各编号分别故障一次。每步 0.5 秒，最多 96 组，组数与总步数乘积不超过 11520。修改后点击运行，完成时替换下方结果。</p>
+  </details>
+  <div id="task"><span id="status" role="status"></span><progress id="progress" hidden></progress><button hidden id="cancel">取消计算</button></div>
+  <div class="line">
+    <h2 id="title">验证结果</h2>
+    <div id="filters"><select id="kind" aria-label="筛选环境"></select><select id="fault" aria-label="筛选故障"></select>
+    <select id="state" aria-label="筛选初始状态"><option value="">全部初态</option><option value="eligible">故障后跌破门槛</option><option value="no_drop">未跌破门槛</option><option value="no_baseline">故障前无服务</option></select></div>
+  </div>
+  <section id="facts"></section>
+  <div id="analysis">
+    <article>
+      <h2>平均有效覆盖率</h2>
+      <p>按场景等权，统计事件帧至末帧。浅色竖线标记前 10 秒均值，时长不足时取全部。</p>
+      <div id="bars"></div>
+      <div class="axis"><span>0%</span><span>50%</span><span>100%</span></div>
+    </article>
+    <article>
+      <h2>恢复与移动代价</h2>
+      <div class="scroll"><table><thead><tr><th>方案</th><th>确认恢复</th><th>末帧仍达标</th><th>用时中位数</th><th>平均航程</th></tr></thead><tbody id="summary"></tbody></table></div>
+      <p>连续 3 帧接回至少 90% 原用户才确认恢复。仅成功组参与用时统计。末帧仍达标要求此前已确认恢复。</p>
+    </article>
+  </div>
+  <div class="line"><h2>逐组复核</h2><span id="counts"></span>
+    <select id="order" aria-label="排序"><option value="worst">协同相对贪心，从低到高</option><option value="best">协同相对贪心，从高到低</option><option value="original">按实验计划</option></select>
+  </div>
+  <div class="scroll detail">
+    <table><thead><tr><th>环境 / 种子</th><th>故障</th><th>悬停</th><th>贪心</th><th>协同</th><th>差值（百分点）</th><th>协同恢复</th><th>末帧留存</th><th>原始场景</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <footer>协同默认信标接收门限比业务低 6 dB。其余五项只改变一个条件，延迟和丢失仅影响单机收件。下载保存完整批次，打印保留当前筛选。结果来自软件仿真。</footer>
+</main>
+</body></html>

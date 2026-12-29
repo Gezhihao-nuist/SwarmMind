@@ -1,0 +1,88 @@
+#deployTab{background:#123537;color:#8cf0d4;border-color:#2b645b;height:33px;gap:0}
+#deployTab svg{margin-right:6px}
+#deployTab:hover{background:#1b4a48}
+#deployPane{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:#0a1621;font-variant-numeric:tabular-nums;overflow:auto}
+.dbar,.dconfig,.dexport,#dPlayback,.dmapHeader,.dheading{display:flex;align-items:center;gap:10px}
+.dbar,.dconfig{background:#0e1b27;border-bottom:1px solid #293d4a;padding:12px 22px;flex-wrap:wrap}
+.dbar h1{font-size:18px;margin:0 0 0 5px}
+#dScenario,#dStatus,.dheading span,#dTick{color:#a3bbcb;font-size:12px}
+#dScenario{padding-left:16px;border-left:1px solid #324452}
+.dexport{margin-left:auto;gap:6px}
+#deployPane button,#deployPane select{height:32px;font-size:12px;font-family:inherit}
+#deployPane select{width:95px}
+.dconfig{font-size:12px;color:#bdcedb;background:#122331;padding-block:10px}
+.dconfig label:not(:first-child){margin-left:8px}
+#deployPane input[type=number]{height:31px;width:65px;background:#091721;border:1px solid #314759;border-radius:6px;padding-inline:8px}
+#deployPane #dRun{padding-inline:17px;margin-left:4px}
+#dStatus{margin-left:8px;color:#a5ddce;overflow-wrap:anywhere}
+#dIdle{margin:auto;color:var(--muted);padding:25px}
+#dResults{flex:1;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(480px,1fr);grid-template-rows:minmax(416px,1fr) auto;min-height:490px}
+.dmapPane,.danalysis{display:flex;flex-direction:column;min-width:0;min-height:0}
+.dmapHeader{padding:14px 22px 0;color:#d7ecf0;font-size:14px}
+#dPhase{font-size:11px;padding:3px 8px;border-radius:5px;background:#173b38;color:#8ee7c8}
+#dPhase.fault{background:#482d24;color:#ffd395}
+#dPosition{margin-left:auto;color:#94acbd;font-size:12px}
+#dMapBox,#dPlotBox{flex:1;position:relative;min-height:0}
+#dMap,#dPlot{display:block;position:absolute;inset:0;width:100%;height:100%}
+#dPlot{cursor:crosshair}
+#dFrameStats{display:grid;grid-template-columns:repeat(4,1fr);margin:0 18px 14px;padding:11px 0;background:#102230;border:1px solid #233c4c;border-radius:9px;color:#a5bdce;font-size:12px}
+#dFrameStats>div{text-align:center}
+#dFrameStats>div+div{border-left:1px solid #304756}
+#dFrameStats b{display:block;margin-top:5px;color:#e0f0f9;font-size:16px;font-weight:600}
+#dFrameStats #dLive{color:#5de5c4}
+.danalysis{background:#0e1d2a;border-left:1px solid #263949;overflow:auto;padding:20px 24px;scrollbar-width:thin}
+.dheading{justify-content:space-between}
+.dheading h2{font-size:15px}
+.dtable{margin:12px 0 20px;display:grid;gap:4px}
+.dcols{display:grid;grid-template-columns:1.23fr 1fr 1fr 1fr 1fr;align-items:center;text-align:right;font-size:11px;padding:4px 10px;color:#93afc0;gap:5px}
+.dcols span:first-child{text-align:left}
+#deployPane button.dcols{width:100%;height:43px;color:#deecf4;background:#152938;border-color:#233b4b;font-size:13px}
+#deployPane button.dcols:hover{background:#203947}
+#deployPane button.dcols[aria-pressed=true]{border-color:var(--series);background:#1a3440}
+.dcols span:first-child{display:flex;align-items:center;gap:7px}
+button.dcols span:first-child:before{content:"";width:7px;height:7px;background:var(--series);border-radius:50%;flex:none}
+#dPolicy0{--series:#9ab7ff}#dPolicy1{--series:#ffc277}#dPolicy2{--series:#5fe9c7}
+#deployPane button.dcols span.alert{color:#ffac8f}
+#dPlotBox{min-height:134px;margin-block:9px 12px}
+#dInterpret{font-size:13px;color:#d4e7ef;background:#162d3a;line-height:1.75;padding:10px 13px;border-radius:7px;border-left:3px solid var(--accent)}
+#dLimits{color:#a1b8c9;font-size:12px;line-height:1.65;margin-top:9px}
+#dPlayback{grid-column:1/-1;background:#101f2c;border-top:1px solid #2b404d;padding:14px 22px}
+#dPlayback #dTimeline{flex:1;min-width:50px;margin:10px 4px}
+#dPlayback select{width:62px}
+#dTime{font-size:14px;min-width:62px;text-align:center}
+#dTick{min-width:75px}
+@media(max-height:790px){
+ .danalysis{padding:13px 18px}.dtable{margin:7px 0 12px}
+ #deployPane button.dcols{height:35px}#dPlotBox{min-height:104px}
+ #dInterpret{padding:7px 11px;font-size:12px}#dLimits{font-size:11px}
+ #dFrameStats{margin-bottom:10px;padding:8px 0}
+}
+@media(max-width:1050px){
+ #dResults{grid-template-columns:minmax(0,1fr) minmax(416px,1.07fr)}
+ .danalysis{padding-inline:12px}#deployPane button.dcols{font-size:12px}
+ .dbar,.dconfig{padding:9px 12px;gap:6px}#deployPane button{padding-inline:8px}
+ #dScenario{padding-left:9px}#dFrameStats{margin-inline:8px}
+}
+@media(max-width:845px){
+ #dResults{display:flex;flex-direction:column;flex:auto}
+ .dmapPane{min-height:470px}.danalysis{min-height:490px;overflow:visible;border-top:1px solid var(--border)}
+ #dPlayback{position:sticky;bottom:0;flex-wrap:wrap;gap:6px;padding:8px 10px;z-index:2}
+ .dexport{margin:3px 0;flex-wrap:wrap}#dStatus{margin:0;width:100%}
+ #deployTab{padding-inline:7px}#deployTab span,#deployTab svg{display:none}
+}
+@media(max-width:540px){
+ #deployPane #dTimeline{order:10;flex-basis:100%}
+ #dScenario{width:100%;border:none;padding:0}#deployPane .dconfig label{margin-left:0}
+ #deployPane button.dcols,.dcols{font-size:11px;padding:3px;gap:2px}
+ .dcols span:first-child{gap:3px}.dmapHeader{padding:11px 10px 0}
+ #dFrameStats b{font-size:13px}#dFrameStats{font-size:11px}
+ #dTick{display:none}#deployPane button{font-size:11px}
+ #dPlayback select{margin-left:auto}#dMapBox{min-height:310px}
+ #deployTab{padding-inline:5px}.subbar{gap:4px}
+}
+.labLink{color:#80eed0;text-decoration:none;font-size:13px;white-space:nowrap;padding:7px 9px;border:1px solid #335759;border-radius:6px}
+.labLink:hover{background:#193b3d}
+@media(max-width:730px){header .brand span,header .state{display:none}header{padding-inline:8px;gap:4px}.labLink{padding:6px 3px}header .brand b{font-size:15px}}
+@media(max-width:1160px){header .state{display:none}header{padding-inline:10px;gap:10px}header .right{gap:5px}}
+@media(max-width:930px){header strong,header .separator,.brand span{display:none}header .labLink{padding-inline:4px}}
+@media(max-width:725px){header{overflow-x:auto}header .brand b{display:none}header .right{flex:none}}
