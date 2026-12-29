@@ -1,0 +1,50 @@
+{
+  "cooperative": {
+    "affected": 20,
+    "confirmed": 15,
+    "mean_retained_pct": 80.2744,
+    "median_s": 3.0,
+    "no_later_samples": 0,
+    "zero_later_misses": 11
+  },
+  "fixed": {
+    "affected": 20,
+    "confirmed": 0,
+    "mean_retained_pct": 19.4443,
+    "median_s": null,
+    "no_later_samples": 0,
+    "zero_later_misses": 0
+  },
+  "greedy": {
+    "affected": 20,
+    "confirmed": 11,
+    "mean_retained_pct": 47.5458,
+    "median_s": 2.0,
+    "no_later_samples": 0,
+    "zero_later_misses": 3
+  },
+  "learned": {
+    "affected": 20,
+    "confirmed": 16,
+    "mean_retained_pct": 72.3567,
+    "median_s": 14.0,
+    "no_later_samples": 0,
+    "zero_later_misses": 15
+  },
+  "search": {
+    "affected": 20,
+    "confirmed": 15,
+    "mean_retained_pct": 88.0507,
+    "median_s": 3.0,
+    "no_later_samples": 0,
+    "zero_later_misses": 14
+  },
+  "staged": {
+    "affected": 20,
+    "confirmed": 17,
+    "mean_retained_pct": 89.2486,
+    "median_s": 3.0,
+    "no_later_samples": 0,
+    "zero_later_misses": 17
+  }
+}
