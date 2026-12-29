@@ -143,6 +143,28 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
    await p.locator('#run').click();
    await p.waitForFunction(()=>document.querySelector('#source').textContent==='本机复算',null,{timeout:60000});
    await p.screenshot({path:'runs/rescue.png'});
+   await p.goto('http://127.0.0.1:'+port+'/dynamic.html');
+   assert.equal(await p.locator('#served').textContent(),'197 / 240 人');
+   await p.getByRole('button',{name:/^03:00 U13/}).click();
+   assert.equal(await p.locator('#online').textContent(),'24 / 25');
+   assert.equal(await p.locator('#served').textContent(),'239 / 240 人');
+   await p.locator('#verify').click();
+   await p.getByText('两组共 602 帧指标与后台一致').waitFor({timeout:30000});
+   await p.locator('#clear').click();
+   await p.locator('[data-kind=outage]').click();
+   assert.equal(await p.locator('#online').textContent(),'24 / 25');
+   await p.locator('#worst').click();
+   await p.locator('#reset').click();
+   const saveDynamic=p.waitForEvent('download');
+   await p.locator('#save').click();
+   await (await saveDynamic).saveAs('runs/dynamic.json');
+   await p.locator('#file').setInputFiles('runs/dynamic.json');
+   await p.getByText('已逐帧核对两组结果').waitFor();
+   await p.locator('[data-size="2000"]').click();
+   await p.locator('#preset').selectOption('sample');
+   await p.locator('#apply').click();
+   assert.equal(await p.locator('#online').textContent(),'64 / 64');
+   await p.screenshot({path:'runs/dynamic.png'});
    assert.deepEqual(errors,[]);console.log('HTTP browser smoke PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

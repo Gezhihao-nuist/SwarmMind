@@ -54,3 +54,7 @@ W02 引入 reset / step 固定步长。每步先冻结状态，再对每一架�
 训练写入独立目录，评估只加载冻结模型。algorithms/rescue.py 调用 world、motion、deploy 和 channel 完成单次轨迹。控制只使用一跳广播、局部观测和记忆，真值评估与包队列单独更新。ops/evaluate_rescue.py 按固定种子清单调度多进程，ops/retention_audit.py 逐帧重算受损组。
 
 本机服务和离线回放共享同一响应结构。前者按用户输入复算，后者由 ops/replay_pack.py 预生成。frontend/disaster.js 负责几何与镜头，frontend/rescue.js 同步数值、拓扑和显示。播放插值不写回轨迹。W01 至 W06 页面职责不变。详见 [API](docs/API.md) 和 [W07 技术说明](docs/灾区通信重建.md)。
+
+## 0.8 动态救援　W08 至 W12 首轮联调
+
+dynamic.html 由 dynamic-ui.js 管理可编辑请求、回放和下载，dynamic-map.js 只绘图与拾取。dynamic.js 本地执行同一请求的两套策略，共享人员与事件帧。algorithms/dynamic.py 为另一实现，backend/app.py 仅暴露白名单静态资源和显式复算。CLI 可校验完整导出。缓存仅包含由目标路口与封桥状态确定的最短路距离。详见 docs/动态救援.md。

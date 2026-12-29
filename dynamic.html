@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>动态救援 · SwarmMind</title>
+  <link rel="stylesheet" href="frontend/dynamic.css">
+  <script defer src="frontend/dynamic.js"></script>
+  <script defer src="frontend/dynamic-map.js"></script>
+  <script defer src="frontend/dynamic-ui.js"></script>
+</head>
+<body>
+<header>
+  <a id="home" href="启动.html" title="返回仿真工作台"><svg width="30" height="30" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M18 2 22 10 18 14 14 10ZM12 13 17 18 10 30 1 29ZM24 13 35 29 26 30 19 18Z" fill="#55e6c3"/><path d="m18 22 5 9-5 3-5-3z" fill="#ebfff9"/></svg>SwarmMind</a>
+  <h1>动态救援</h1><span class="badge">二维仿真</span>
+  <nav>
+    <a href="rescue.html">三维重建 ↗</a>
+    <button id="help">模型说明</button>
+    <button id="verify">后台复算</button>
+    <button id="load">导入</button><input type="file" id="file" hidden accept=".json">
+    <button id="csv">指标 CSV</button><button id="save">导出 JSON</button>
+  </nav>
+</header>
+<main>
+  <aside class="left">
+    <section>
+      <div class="row"><h2>场景设置</h2><button class="link" id="reset">恢复默认</button></div>
+      <form id="config">
+        <div class="group sizes" role="group" aria-label="地图边长">
+          <button type="button" data-size="500">500 m</button>
+          <button type="button" data-size="1000">1 km</button>
+          <button type="button" data-size="2000">2 km</button>
+        </div>
+        <div class="fields">
+          <label>总人数<input id="users" type="number" min="1" max="480" required></label>
+          <label>随机种子<input id="seed" type="number" min="1" max="999999" required></label>
+        </div>
+        <label class="row" for="fixed">固定求救者占比 <output id="split"></output></label>
+        <input type="range" min="0" max="100" id="fixed">
+        <div class="sub" id="mix"></div>
+        <div class="row"><label for="preset">事件方案</label><select id="preset">
+          <option value="sample">复合灾情</option><option value="clear">晴天无事件</option>
+          <option value="random">按种子生成</option><option value="custom">保留事件表</option>
+        </select></div>
+        <button class="apply" id="apply">重新生成场景</button>
+      </form>
+    </section>
+    <section>
+      <div class="row"><h2>灾情时间表</h2><button class="link" id="clear">清空事件</button></div>
+      <div id="events"></div>
+      <div class="row"><h3>在当前时刻加入</h3><output id="now"></output></div>
+      <div class="fields triggers">
+        <button data-kind="storm">局地风雨</button><button data-kind="flood">洪水封桥</button>
+        <select id="failed" aria-label="故障无人机"></select><button data-kind="outage">电台故障</button>
+      </div>
+    </section>
+  </aside>
+  <div id="stage">
+    <canvas id="map" aria-label="灾区路网、人员和无人机，拖动平移，滚轮缩放，点选追踪"></canvas>
+    <div id="hud">
+      <div class="row"><b id="scaleTitle"></b><span id="weather"></span></div>
+      <div id="sceneText"></div>
+    </div>
+    <div id="layers">
+      <label><input type="checkbox" id="links" checked>回传</label>
+      <label><input type="checkbox" id="rings">覆盖</label>
+      <label><input type="checkbox" id="tracks" checked>轨迹</label>
+    </div>
+    <div id="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="fit" aria-label="全图" title="全图">⌖</button></div>
+    <div id="legend">
+      <span><i class="drone">✣</i>无人机</span><span><i class="sos">◆</i>固定</span><span><i class="walk">●</i>疏散</span>
+      <span><i class="team">■</i>救援队</span><span><i class="red">◎</i>失联</span><span><i class="camp">✚</i>安置点</span>
+    </div>
+  </div>
+  <aside class="right">
+    <section>
+      <div class="row"><h2>实时通信</h2><span id="live"></span></div>
+      <div class="group"><button data-policy="adaptive" aria-pressed="true">动态调度</button><button data-policy="hold" aria-pressed="false">定点悬停</button></div>
+      <div class="row hero"><strong id="pct"></strong><div>有效服务<br><b id="served"></b></div></div>
+      <div class="kpis">
+        <div>固定求救在线<b id="priority"></b></div><div>无人机联网<b id="online"></b></div>
+        <div>到达安置点<b id="safe"></b></div><div>正在移动<b id="moving"></b></div>
+      </div>
+    </section>
+    <section>
+      <div class="row"><h2>同场景对照</h2><small>有效覆盖率</small></div>
+      <canvas id="chart" aria-label="两种策略十分钟覆盖率曲线，点击定位"></canvas>
+      <table>
+        <thead><tr><th>截至当前</th><th>动态</th><th>悬停</th></tr></thead>
+        <tbody id="comparison"></tbody>
+      </table>
+    </section>
+    <section>
+      <div class="row"><h2>个体追踪</h2><select id="focus" aria-label="追踪对象"></select></div>
+      <div id="detail"></div>
+      <div class="row"><button id="locate" class="link">定位到地图 ↗</button><button id="worst" class="link">定位最长中断</button></div>
+    </section>
+  </aside>
+</main>
+<footer>
+  <div id="transport">
+    <button id="start" aria-label="回到起点" title="回到起点">↺</button>
+    <button id="play" class="primary">▶ 播放</button>
+    <button id="step" aria-label="单步前进" title="前进 2 秒">▷|</button>
+    <select id="speed" aria-label="播放倍速"><option>1×</option><option>4×</option><option selected>10×</option><option>20×</option><option>40×</option></select>
+  </div>
+  <div id="timeline">
+    <div id="markers"></div>
+    <input id="time" type="range" min="0" max="600" step="2" value="0" aria-label="仿真时间（秒）">
+    <div id="labels"><span>00:00</span><span>02:00</span><span>04:00</span><span>06:00</span><span>08:00</span><span>10:00</span></div>
+  </div>
+  <div id="clock"><b id="stamp"></b> / 10:00</div>
+</footer>
+<div id="notice" role="status" hidden></div>
+<dialog id="info">
+  <div class="row"><h2>动态救援 · 模型说明</h2><button id="close">关闭</button></div>
+  <p>这是 10 分钟的合成灾区实验，每 2 秒一步。地图可滚轮缩放、拖动平移，点选人或无人机显示其通信路径。切换策略保留时刻、场景和灾情。</p>
+  <p>固定求救者保持原位。疏散者沿道路前往东岸的三个安置点，救援队在两岸往返。重叠人员以数字标记。洪水封闭中桥 180 秒，桥上的人先退回出发岸。风雨区从西向东移动 180 秒，降低区内飞行和地面移动速度。电台故障持续 90 秒，期间该机停留并退出网络。</p>
+  <p>动态调度在各自分区内向通信需求较强的位置移动，保护已有固定求救连接和回传。有效服务要求距无人机不超过 115 米，且经不超过 305 米的逐跳链路到达 GW。切换要求连续两帧满足距离优势，原链路中断时立即重选。</p>
+  <p>累计覆盖按已过仿真时间的人秒计算。最长中断是任一人的最长连续失联时间。图表显示整段复算结果，竖线标出当前时刻。中途插入事件后会重算并暂停。</p>
+  <p>地图、天气和传播参数为实验假设。未模拟真实信号衰落、容量、能耗或三维避障。三维信道实验请打开“三维重建”。</p>
+</dialog>
+</body>
+</html>

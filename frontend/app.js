@@ -279,8 +279,8 @@
  $('journal').onclick=()=>modal('本次会话 · '+records.length+' 条',
    '仅保存于本页，关闭前可导出。以下为最近 12 条。\n\n'+records.slice(-12).reverse().map(t=>
      new Date(t.at).toLocaleTimeString()+'　'+t.event+'　'+S.names[t.config.kind]+' #'+t.config.seed).join('\n'),true);
- $('exportLog').onclick=()=>json({schema:'swarmmind.session/1',version:'0.7.0-rc.1',records},prefix()+'-log');
- $('help').onclick=()=>modal('集群仿真　0.7.0-rc.1',
+ $('exportLog').onclick=()=>json({schema:'swarmmind.session/1',version:'0.8.0-rc.1',records},prefix()+'-log');
+ $('help').onclick=()=>modal('集群仿真　0.8.0-rc.1',
    '左键拖动旋转，右键或 Shift 拖动平移，滚轮缩放。方向键旋转，0 复位。点击节点可查看坐标。\n\n西南角为原点，向东为 X，向北为 Y，向上为 Z。图标为放大符号，虚线表示垂直投影。网格间距是边长的 1/12。密度为候选点保留百分比，起伏为高度上限。超过 20 架时点选查看编号。\n\n局部巡航跟踪每机独立的方形参考路径，定点悬停用作对照。每步 0.5 秒，上限 600 步。拖动时间轴回看，归零清除本次轨迹。金色虚线圈表示选中无人机在同高度处的 30 m 感知范围，邻机按三维距离统计。橙色机标表示保护停步。\n\n通信视图按当前步重算。青色区域可接入且有网关路径，黄色为回传断开的孤岛，暗红色为接入不达标。断开电台后与同一帧无故障状态比较，不改变飞行。下行速率是双频时分模型估计，未模拟业务与协议。通信 JSON 可重新导入或使用后端 --radio 复核。导入仅重建至保存帧，之后的轨迹会清空。\n\n协同部署从当前场景初态开始，沿用通信参数。各策略从事件帧后开始移动，先连续三帧恢复至少九成原用户才确认。返回后保留原仿真。\n\n导出场景只保存初态。轨迹 JSON 包含全部已生成的帧，可以重新导入。CSV 供分析使用。更换策略、场景、撤销或重做会清空本轮轨迹。');
  commit(S.defaults,'启动');new ResizeObserver(schedule).observe(view);
  const trial=new URLSearchParams(location.search).get('trial');

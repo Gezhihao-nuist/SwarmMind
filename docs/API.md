@@ -91,3 +91,9 @@ GET /rescue.html 提供回放入口。离线回放与 HTTP 响应共用 swarmmin
 - positions 为 10 组三维厘米坐标。actions 描述当前采样后准备执行的动作，动作会受到运动保护。parents 共 10 项，值 0 指 GW，1 至 10 对应无人机，−1 为无可用上游。edges 按端点、业务余量 dB、非视距标记排列。
 - via 和 margin 均按 P001 至 P060 排列。via 为从 0 开始的无人机下标，−1 为盲区，−2 为可接入孤立节点。margin 为已联网候选中最佳接入余量，缺候选为 null。interference_mw 对有效用户的选中接入链路求和。sum_mbps 是容量上界。goodput_mbps 为实际模拟送达，故障前为空。
 - summary 中 baseline 是故障前服务数。state 可能为 no_baseline、no_drop、not_recovered、recovered。recovery_s 为首次确认相对耗时。end_ok 只反映末帧。mean_delay_ms 只含已送达包，零送达时为空。online_frames 统计至少一架无人机可达 GW 的故障后帧数。search_steps 只数 recall、sweep、detour 动作的机步。
+
+## 动态救援 swarmmind.dynamic/1
+
+POST /api/v1/dynamic 与 python3 -m backend.app --dynamic examples/dynamic.json 接收同一 JSON。请求严格匹配样例字段。size_m 取 500、1000、2000，users 为 1 至 480，fixed_pct 为 0 至 100，seed 为 1 至 999999。整数不接受布尔值。events 最多 24 条，at 取 [0,598] 偶数秒，kind 取 storm、flood、outage。仅 outage 要求 uav（从 1 开始的机号，上限依次为 9、25、64）。允许重叠，生效区间左闭右开，分别持续 180、180、90 秒。
+
+返回 schema、request 和 runs（hold、adaptive）。每组含 summary 与 series。series 为 0 至 600 秒每 2 秒的网络与人群指标。初始快照不积分，后续按右端点计服务与失联时间。完整返回可重新送入 CLI 校验。前端另保留可查看的逐个体轨迹，按请求确定性生成，不经网络上传。GET /dynamic.html 为控制台。旧端点不变。

@@ -1,21 +1,25 @@
-# SwarmMind 群智　应急通信仿真 0.7.0-rc.1
+# SwarmMind 群智　应急通信仿真 0.8.0-rc.1
 
 **课题**　基于无人机集群的应急通信网络自适应部署与仿真系统设计
 
-**阶段**　W07 灾区重建与学习策略 · 发布候选 · 纯软件仿真 · 2026-12-29
-
-> 公开版包含仿真系统、实验数据、测试和复现文档。论文与讲稿单独保管。研发日志和测试报告中的提交编号对应开发仓库。GitHub 保留原有工作流，完整本机检查见运维手册。
+**阶段**　W08 至 W12 动态救援首轮联调 · 发布候选 · 纯软件仿真 · 2026-12-29
 
 ## 直接开始
 
-- **新版入口**　打开 [rescue.html](rescue.html)。“城市街区 · 701”选历史搜索，点故障帧再点确认恢复。换到 601，改选延迟搜索，在同场景对照中核对末帧原用户留存。支持全景、俯视、跟随和第一视角。
+- **动态救援**　双击 [dynamic.html](dynamic.html) 即可离线运行。默认 1 km、25 架、240 人，点击播放或跳到 03:00，切换动态调度与定点悬停。点“定位最长中断”可找到失联人员。地图支持 500 m、1 km 和 2 km，单场最多 480 人。可调节固定占比并手动加入局地风雨、洪水封桥和无人机电台故障。
+- **实验边界**　新页面独立验证二维几何覆盖和回传，未沿用旧版增强信道。保留原三维实验。见 [模型、用法及失败样本](docs/动态救援.md)、[24 组配对数据](evidence/W08/pairs.csv)、[逐人核查](evidence/W08/users-2km.csv)、[验收记录](evidence/W08/验收.md)。
+
+## W07 三维灾区重建
+
+- **三维入口**　打开 [rescue.html](rescue.html)。“城市街区 · 701”选历史搜索，点故障帧再点确认恢复。换到 601，改选延迟搜索，在同场景对照中核对末帧原用户留存。支持全景、俯视、跟随和第一视角。
 - **修改参数**　离线自带 72 份回放。双击对应平台的服务模式启动器后，从工作台进入“灾区重建”，点“自定义实验”可计算六组结果。学习模型在评估时冻结。
 - **研究与复现**　[灾区通信重建](docs/灾区通信重建.md) · [首轮 544 行](evidence/W07/trials.csv) · [追加 432 行](evidence/W07/confirm/trials.csv) · [恢复后逐帧复核](evidence/W07/confirm/retention.csv)。追加验证中，原协同、历史搜索、学习、延迟搜索分别有 11、14、15、17 组在确认后一直达标，受损分母均为 20。实测信道标定、实机飞行和 Windows 验收尚未完成。
 
-## W06 原始实验
+## W06 论文初稿与原始实验
 
 - **答辩演示**　打开 [demo.html](demo.html)，从第 9 步切换到“中继故障”，观察接入 59 人但有效服务为零的原因。另有城市反例和恢复后再次失联的回放。
 - **操作与验证**　[使用手册](docs/使用手册.md) · [本机验收记录](evidence/W06/验收.md) · [双机核对单](docs/ACCEPTANCE.md)
+
 - **论文数据**　[完整报告](evidence/W05/validation.json) · [逐项明细](evidence/W05/samples.csv) · [分组结果](evidence/W05/groups.json)
 
 整个文件夹可离线打开。先完整解压再使用。可选自检入口为自检-Mac.command 和自检-Windows.cmd，需 Python 3。Windows 本版尚未实机签收。
@@ -65,6 +69,8 @@
 在项目根目录执行，Windows 可将 python3 替换为 py -3。推荐 Python 3.12。生成标准样例、校验、启动本地服务和测试可独立执行。
 
 ```sh
+python3 -m backend.app --dynamic examples/dynamic.json > my-dynamic.json
+python3 -m backend.app --dynamic my-dynamic.json
 python3 -m backend.app --generate --config examples/base.json > my-world.json
 python3 -m backend.app --verify examples/bamboo-2026.json
 python3 -m backend.app --simulate examples/patrol.json > my-trace.json
@@ -91,9 +97,9 @@ python3 ops/verify.py
 |---|---|
 | 产品与验收 | [需求](PROJECT_REQUIREMENTS.md)、[里程碑](ROADMAP.md)、[待办](TODO.md) |
 | 架构 | [系统边界](ARCHITECTURE.md)、[决策及取舍](docs/DECISIONS.md)、[接口](docs/API.md) |
-| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback、radio、network、deploy、trials、batch、lab、archive、demo、disaster、recordings、rescue |
+| 前端 | frontend 目录的 app、theme、mesh、renderer、overlay、world、motion、playback、radio、network、deploy、trials、batch、lab、archive、demo、disaster、recordings、rescue、dynamic、dynamic-map、dynamic-ui |
 | 后端 | backend/app.py，提供 CLI、开发服务、数据校验 |
-| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、algorithms/radio.py、algorithms/deploy.py、algorithms/batch.py、algorithms/channel.py、algorithms/rescue.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
+| 算法 | algorithms/world.py、algorithms/observation.py、algorithms/motion.py、algorithms/radio.py、algorithms/deploy.py、algorithms/batch.py、algorithms/channel.py、algorithms/rescue.py、algorithms/dynamic.py、[数学模型](MATHEMATICAL_MODELS.md)、[研究依据](RESEARCH.md) |
 | 测试 | tests、examples、[实验记录](EXPERIMENTS.md)、[验收单](docs/ACCEPTANCE.md)、evidence 原始输出 |
 | 运维 | ops、.github/workflows/check.yml、[研发规范](CONTRIBUTING.md) |
 | 追溯 | [开发日志](DEVELOPMENT_LOG.md)、[变更记录](CHANGELOG.md)、Git 提交及标签 |
