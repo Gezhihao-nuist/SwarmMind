@@ -1,4 +1,4 @@
-# 数据契约　swarmmind.world/1
+# 场景、轨迹、通信与部署数据契约
 
 ## 本地服务
 
@@ -10,6 +10,8 @@
 | GET /api/v1/health | 空 | version、schema |
 | POST /api/v1/world | 与 examples/base.json 相同的七字段对象 | 完整场景 |
 | POST /api/v1/simulate | examples/patrol.json 格式的运行配置 | 完整轨迹 swarmmind.trace/1 |
+| POST /api/v1/radio | examples/radio.json | 通信快照 swarmmind.radio/1 |
+| POST /api/v1/deploy | examples/deploy.json | 部署报告 swarmmind.deployment/1 |
 | POST /api/v1/verify | 导出的完整场景 | valid 为 true 以及 schema |
 
 失败返回 error 消息。400 参数、内容或主机不匹配；404 未知路径；405 错误方法；413 无有效长度或超过上限；415 非 JSON。POST /verify 重新生成后比较结构与数值，不能证明文件作者身份。
@@ -37,3 +39,55 @@ POST /api/v1/simulate 与 python3 -m backend.app --simulate examples/patrol.json
 浏览器只在本地导入不超过 5 MB 的场景或轨迹，轨迹经相同配置重算并逐字段核对才可加载。当前轨迹编码对应 v0.2.0-rc.1 的运动逻辑。对比结果不能用于证明文件作者。切换策略、修改场景或归零会清空已生成的轨迹。导出的轨迹包括时间轴游标之后已经生成的帧，场景导出始终只有初态。
 
 开发接口 Simulation(world, mode).step(controller) 允许本地研究代码传入一个纯函数，输入为 Local 只读局部观测，输出为三个目标速度整数。默认策略由 mode 选择。自定义控制器不通过网络传输，跨端轨迹交换仅支持内置两策略。
+
+## W03　swarmmind.radio/1
+
+POST /api/v1/radio 或 python3 -m backend.app --radio examples/radio.json。输入严格为 config、mode、steps（沿用 W02，到目标帧为止）及 radio。服务重建运动后仅输出目标帧，拒绝客户端自带坐标。
+
+radio 所有键必填。access_dbm、backhaul_dbm 为各段发射功率整数 −20…30 dBm。min_access_db、min_backhaul_db 为各段 SINR 门限整数 −10…50 dB。interference_dbm 为每段独立的外部带内干扰总功率，null 或 −120…−50 的整数 dBm。building_db 为穿过建筑的单次总附加损耗整数 0…40 dB。failed 为空字符串或场景中的一个无人机 ID。完整示例见 examples/radio.json。
+
+响应包含 schema、request 及下列字段。JSON 小数最多六位，浮点比较允许绝对误差 0.000001。所有 ID 沿用世界契约。
+
+- stats 含 total、access、served、isolated、outage 人数，online 为可到 GW 的无人机数。access_pct、coverage_pct 分母为 total，无用户时均为 null。share_mbps 为每个有效用户估计速率，sum_mbps 为总和，bottleneck 指示 access、backhaul 或 none。reference 为同帧无故障 stats。
+- critical 是无故障图中移除后使最多其他原在线无人机失联的节点 id 和 lost 数，无此节点为 null。只使用图连通性，非用户损失排名。
+- routes 按无人机 ID 给出从本机到 GW 的路径，失联或故障为 null。links 列出所有达标回传无向边（a、b）。链路预算包含距离 distance_m、总损耗 loss_db、接收 rx_dbm、噪声 noise_dbm、snr_db、sinr_db、capacity_mbps 和建筑相交 blocked。
+- users 每项含 id、status（served、isolated、outage）、via 和 budget。有效用户给出接入机及预算，孤岛或无信号时仅为最优探测对象，不代表已接入。无活动发射机时两者为 null。
+- grid 为 40×40 行列，按从南向北、从西向东的格心取地面以上 1.5 m。null 标记建筑占地，−1 无达标接入，−2 仅能接入孤岛，其余为有效链路 SINR 超过门限的百分之一 dB 数。网格不参与人数统计。
+
+浏览器通信 JSON 记载同一响应，取其中 request 即可交给 CLI。通信 CSV 按用户展开，仅供分析。W01 场景和 W02 轨迹格式保持原样，独立于通信参数。
+
+通信快照也可直接从顶部导入。前端先从请求重建第 0 步至快照所在步的运动，再校验全部通信字段，一致才切换场景、策略、游标和参数。快照不包含后续帧。CLI 也可直接指定整个快照进行重算并核对，不必提取 request。校验只用于一致性，不能证明来源。
+
+## W04　swarmmind.deployment/1
+
+POST /api/v1/deploy 与 python3 -m backend.app --deploy examples/deploy.json 使用相同请求。严格四个键 config、radio、steps、fault_step。前两个沿用 W01 和 W03，radio.failed 是全程统一的故障机，空串代表无故障部署对照。1 ≤ fault_step ≤ steps ≤ 600，均为整数。拒绝自带坐标、动作或策略代码。第 fault_step 帧开始停用该机的电台，首次新位置出现在下一帧。无故障时以相同步号启动部署。
+
+响应含 schema、request、step_ms=500 和 runs，固定次序 fixed、greedy、cooperative。每组有 policy、series 和 summary。每个序列含 0 到 steps 共 steps+1 行。每行含 step、served（有效人数）、retained（故障前有效用户中当前仍有效的人数）、access、online、sum_mbps、distance_m（累计三维航程）、holds（累计保护机步）。汇总含 baseline、target、at_fault、end_served、end_retained、minimum、average_pct（事件帧至结束逐帧有效覆盖率算术均值）、distance_m、holds、state、recovery_s、end_ok。人数分母为全部地面用户，留存阈值只看原用户组。
+
+state 可取 recovered、not_recovered、no_drop、no_baseline、no_fault。仅 recovered 有 recovery_s，等于确认帧与故障帧之差乘 0.5 秒。end_ok 表示末帧原用户留存达标，基线为空时为 null。无用户 average_pct 为 null。无故障时仍可观察部署代价。
+
+实验 JSON 存请求和三组序列，浏览器导入时按请求重算，不接受未核对的坐标或伪造结果。浮点字段允许 0.000001 的绝对差。CLI 也可接收完整实验并核对。每机逐步坐标可从实验页另存。W04 不改变前三个 schema 的含义。
+
+指标 CSV 首行依次为 policy、step、time_s、failed、served、retained、access、online、sum_mbps、distance_m、holds。轨迹 CSV 前四列相同，再记录 id、x_cm、y_cm、z_cm、vx_cm_step、vy_cm_step、vz_cm_step、hold。速度是每步实际位移，hold 为空表示无保护拦截。两表的 failed 在事件前为空。按策略、步号、机号的稳定顺序输出，UTF-8、逗号分隔。JSON 配置是 CSV 的复算依据。保留相同文件名前缀，三者后缀分别为 .json、-metrics.csv、-trace.csv。
+
+## W05　swarmmind.batch/1
+
+POST /api/v1/batch 和 python3 -m backend.app --batch examples/batch.json 接受严格五键。kinds、seeds、faults 是非空、无重复的数组，取四个既有环境、无符号 32 位整数和 U01 至 U10。组合最多 96 个，fault_step 和 steps 取 1 至 600 的整数，前者不超过后者，组合数乘 steps 不超过 11520。环境参数固定见 ADR-05，顺序为环境、种子、故障机、策略。CLI 可输入完整报告核对。HTTP 用配置重算。
+
+报告含 schema、model、step_ms、request、rows、summary。model 标识冻结的数值算法版本。rows 每项为 kind、seed、fault、policy、W04 汇总字段及 early_pct（事件到 10 秒内或末步的平均覆盖，取较短窗口）。policy 依次为 fixed、greedy、cooperative、pilot0、pilot3、unguarded、delay1、loss20。summary 为各项均值、计数和相对贪心配对差。统计只对相同试验计划内的行计算。JSON 可交换复核，CSV 每策略场景一行，空值无数字含义。
+
+## W06　接口冻结
+
+0.6.0-rc.1 保留既有五类数据协议，批次模型固定 W05.1。GET /、/lab.html、/demo.html 分别打开工作台、配对实验和演示，离线对应启动.html、lab.html、demo.html。三者共用 frontend 资源。服务模式只提供列入静态表的页面与前端依赖，未开放文档、测试和证据目录。输入端点和返回字段沿用前述契约。
+
+工作台可使用查询参数 trial=city,601,U02,10,120 定位单例。依次传入环境、种子、故障编号、事件步与末步，按批次预设重建三个主策略。五个额外对照保留在批次报告。导入完整报告需要按输入重算，模型改变时应另设版本，防止混用。
+
+## W07　swarmmind.rescue/1
+
+POST /api/v1/rescue 或 python3 -m backend.app --rescue examples/rescue.json。输入严格十键。kind 为四个旧预设名，seed 为无符号 32 位整数，fault 取 U01 至 U10。policy 取 fixed、greedy、cooperative、search、learned、staged，profile 取 reference 或 fading。pilot_db 取 0、3、6，load_kbps 为每人 16 至 1024 的整数，leakage_db 为 −80 至 −15 的整数，shadow_db 为 0 至 12，offset_db 为 −20 至 20。后两者允许小数，均以 dB 计。固定 10 架、60 人，故障步 10，末步 120。返回 schema、request、step_ms、summary、frames 和模型信息。frames 每步含位置、上游、用户服务、动作及网络指标。归档重算用原始 request。旧端点不变。
+
+GET /rescue.html 提供回放入口。离线回放与 HTTP 响应共用 swarmmind.rescue/1。控制器 staged 为等候 12 个无引导采样的延迟搜索。在 CLI 传入完整报告时复算并对比，POST 只接收十键请求。表格模型使用 local-q/1，episodes 为训练轮次。每个策略独立请求，不修改模型文件。
+
+- positions 为 10 组三维厘米坐标。actions 描述当前采样后准备执行的动作，动作会受到运动保护。parents 共 10 项，值 0 指 GW，1 至 10 对应无人机，−1 为无可用上游。edges 按端点、业务余量 dB、非视距标记排列。
+- via 和 margin 均按 P001 至 P060 排列。via 为从 0 开始的无人机下标，−1 为盲区，−2 为可接入孤立节点。margin 为已联网候选中最佳接入余量，缺候选为 null。interference_mw 对有效用户的选中接入链路求和。sum_mbps 是容量上界。goodput_mbps 为实际模拟送达，故障前为空。
+- summary 中 baseline 是故障前服务数。state 可能为 no_baseline、no_drop、not_recovered、recovered。recovery_s 为首次确认相对耗时。end_ok 只反映末帧。mean_delay_ms 只含已送达包，零送达时为空。online_frames 统计至少一架无人机可达 GW 的故障后帧数。search_steps 只数 recall、sweep、detour 动作的机步。
