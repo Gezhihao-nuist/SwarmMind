@@ -5,13 +5,16 @@ import sys
 import webbrowser
 from pathlib import Path
 from wsgiref.simple_server import make_server
+from algorithms import batch, rescue
 from algorithms.motion import simulate
+from algorithms.deploy import compare, SCHEMA as DEPLOY_SCHEMA
+from algorithms.radio import radio_snapshot
 from algorithms.world import DEFAULT, generate, SCHEMA
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.0-rc.1"
+VERSION = "0.7.0-rc.1"
 MAX_BODY = 2_000_000
-STATIC = {"/": ROOT/"启动.html"}
+STATIC = {"/rescue.html": ROOT/"rescue.html", "/": ROOT/"启动.html", "/lab.html": ROOT/"lab.html", "/demo.html": ROOT/"demo.html"}
 STATIC.update({"/frontend/"+p.name: p for p in (ROOT/"frontend").iterdir()
                if p.suffix in (".css", ".js", ".svg") and p.is_file() and not p.is_symlink()})
 MIME = {".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".svg": "image/svg+xml"}
@@ -28,6 +31,18 @@ def verify(world):
     if canonical(world) != canonical(generate(world.get("config"))):
         raise ValueError("场景与配置不一致")
     return {"valid": True, "schema": SCHEMA}
+
+
+def same_snapshot(a, b):
+    if type(a) in (int, float) and type(b) in (int, float):
+        return abs(a-b) <= 1.000001e-6
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same_snapshot(v,b[k]) for k,v in a.items())
+    if isinstance(a, list):
+        return len(a)==len(b) and all(same_snapshot(x,y) for x,y in zip(a,b))
+    return a == b
 
 
 def app(env, start_response):
@@ -48,7 +63,7 @@ def app(env, start_response):
         if path in STATIC:
             f = STATIC[path]
             return send("200 OK", f.read_bytes(), MIME[f.suffix])
-    if path not in ("/api/v1/world", "/api/v1/verify", "/api/v1/simulate"):
+    if path not in ("/api/v1/world", "/api/v1/verify", "/api/v1/simulate", "/api/v1/radio", "/api/v1/deploy", "/api/v1/batch", "/api/v1/rescue"):
         return send("404 Not Found", {"error": "未知路径"})
     if method != "POST":
         return send("405 Method Not Allowed", {"error": "只接受 POST"})
@@ -59,7 +74,7 @@ def app(env, start_response):
         if not 0 < size <= MAX_BODY:
             return send("413 Payload Too Large", {"error": "请求体大小无效"})
         obj = json.loads(env["wsgi.input"].read(size).decode("utf-8"))
-        result = {"world": generate, "verify": verify, "simulate": simulate}[path.rsplit("/", 1)[1]](obj)
+        result = {"world": generate, "verify": verify, "simulate": simulate, "radio": radio_snapshot, "deploy": compare, "batch": batch.execute, "rescue": rescue.execute}[path.rsplit("/", 1)[1]](obj)
         return send("200 OK", result)
     except (ValueError, RecursionError, OverflowError):
         return send("400 Bad Request", {"error": "配置、格式或场景内容不匹配"})
@@ -71,10 +86,48 @@ def main():
     modes.add_argument("--generate", action="store_true")
     modes.add_argument("--verify", type=Path)
     modes.add_argument("--simulate", type=Path, help="从运行配置生成完整轨迹")
+    modes.add_argument("--rescue", type=Path, help="W07 复算三维救援实验")
+    modes.add_argument("--batch", type=Path, help="运行或复算配对实验")
+    modes.add_argument("--deploy", type=Path, help="运行或复核三策略部署对照")
+    modes.add_argument("--radio", type=Path, help="计算指定帧的无线通信快照")
     parser.add_argument("--config", type=Path)
     parser.add_argument("--port", type=int, default=8848)
     parser.add_argument("--open", action="store_true")
     args = parser.parse_args()
+    if args.rescue:
+        data = json.loads(args.rescue.read_text("utf-8-sig"))
+        full = isinstance(data,dict) and data.get("schema")==rescue.SCHEMA
+        result = rescue.execute(data.get("request") if full else data)
+        if full and not same_snapshot(data,result):
+            raise ValueError("救援实验复算不一致")
+        sys.stdout.buffer.write(canonical(result)+b"\n")
+        return
+    if args.batch:
+        data = json.loads(args.batch.read_text("utf-8-sig"))
+        full = isinstance(data,dict) and data.get("schema")==batch.SCHEMA
+        result = batch.verify(data) if full else batch.execute(data)
+        sys.stdout.buffer.write(canonical(result)+b"\n")
+        return
+    if args.deploy:
+        data = json.loads(args.deploy.read_text("utf-8"))
+        verify_result = isinstance(data,dict) and data.get("schema")==DEPLOY_SCHEMA
+        result = compare(data.get("request") if verify_result else data)
+        if verify_result and not same_snapshot(data,result):
+            raise ValueError("部署结果与复算不一致")
+        sys.stdout.buffer.write(canonical(result)+b"\n")
+        return
+    if args.radio:
+        spec = json.loads(args.radio.read_text("utf-8"))
+        if isinstance(spec, dict) and spec.get("schema") == "swarmmind.radio/1":
+            original = spec
+            spec = spec.get("request")
+            result = radio_snapshot(spec)
+            if not same_snapshot(result, original):
+                raise ValueError("通信快照与复算不一致")
+        else:
+            result = radio_snapshot(spec)
+        sys.stdout.buffer.write(canonical(result)+b"\n")
+        return
     if args.simulate:
         result = simulate(json.loads(args.simulate.read_text("utf-8")))
         sys.stdout.buffer.write(canonical(result)+b"\n")
