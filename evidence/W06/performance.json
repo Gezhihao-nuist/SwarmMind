@@ -1,0 +1,124 @@
+{
+  "node": "v24.24.0",
+  "arch": "arm64",
+  "os": "darwin",
+  "kernel": "27.2.0",
+  "physicalMemoryGiB": 16,
+  "tests": [
+    {
+      "spec": {
+        "config": {
+          "kind": "bamboo",
+          "size": 120,
+          "seed": 2026,
+          "relief": 12,
+          "density": 64,
+          "drones": 10,
+          "users": 60
+        },
+        "radio": {
+          "access_dbm": 0,
+          "backhaul_dbm": 10,
+          "min_access_db": 24,
+          "min_backhaul_db": 23,
+          "interference_dbm": null,
+          "building_db": 12,
+          "failed": "U02"
+        },
+        "fault_step": 10,
+        "steps": 120
+      },
+      "samples_ms": [
+        58.53,
+        31.92,
+        30.76,
+        31.18,
+        32.85,
+        29.9,
+        34.89
+      ],
+      "median_ms": 31.92,
+      "peak_process_rss_mib": 89.41,
+      "states": 3630,
+      "end_served": [
+        0,
+        15,
+        59
+      ]
+    },
+    {
+      "spec": {
+        "config": {
+          "kind": "city",
+          "size": 120,
+          "seed": 2026,
+          "relief": 2,
+          "density": 75,
+          "drones": 10,
+          "users": 60
+        },
+        "radio": {
+          "access_dbm": 0,
+          "backhaul_dbm": 10,
+          "min_access_db": 24,
+          "min_backhaul_db": 23,
+          "interference_dbm": null,
+          "building_db": 12,
+          "failed": "U02"
+        },
+        "fault_step": 10,
+        "steps": 120
+      },
+      "samples_ms": [
+        52.24,
+        27.01,
+        26.41,
+        25.9,
+        25.91
+      ],
+      "median_ms": 26.41,
+      "peak_process_rss_mib": 78.91,
+      "states": 3630,
+      "end_served": [
+        0,
+        11,
+        29
+      ]
+    },
+    {
+      "spec": {
+        "config": {
+          "kind": "plain",
+          "size": 120,
+          "seed": 2026,
+          "relief": 2,
+          "density": 24,
+          "drones": 100,
+          "users": 500
+        },
+        "radio": {
+          "access_dbm": 0,
+          "backhaul_dbm": 10,
+          "min_access_db": 24,
+          "min_backhaul_db": 23,
+          "interference_dbm": null,
+          "building_db": 12,
+          "failed": "U02"
+        },
+        "fault_step": 10,
+        "steps": 600
+      },
+      "samples_ms": [
+        3014.8
+      ],
+      "median_ms": 3014.8,
+      "peak_process_rss_mib": 300.88,
+      "states": 180300,
+      "end_served": [
+        500,
+        500,
+        500
+      ]
+    }
+  ]
+}
