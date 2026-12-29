@@ -53,7 +53,7 @@ class GuardTests(unittest.TestCase):
                     git("tag",ref.split("/")[-1])
                 publish.sync()
                 publish.sync()
-                self.assertEqual(len(git("ls-remote","--refs","origin").splitlines()),3)
+                self.assertEqual(len(git("ls-remote","--refs","origin").splitlines()),1+len(publish.TAGS))
                 git("tag","-f",publish.TAGS[0].split("/")[-1],"HEAD")
                 with self.assertRaisesRegex(RuntimeError,"标签"):
                     publish.sync()
