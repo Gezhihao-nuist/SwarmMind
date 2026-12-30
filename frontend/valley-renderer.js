@@ -45,7 +45,7 @@ const fragment=`#version 300 es
 precision highp float;
 in vec3 color,world,sunPos;
 out vec4 pixel;
-uniform highp sampler2D depthMap;
+uniform highp sampler2D depthMap,groundMap;
 uniform bool depthOnly,vehicle;
 uniform vec3 eye;
 uniform float texel,night,seconds;
@@ -66,7 +66,8 @@ void main(){
  }
  vec3 base=mix(vec3(.61,.67,.73),vec3(.81,.85,.87),sky);
  vec3 sunlit=vec3(.39,.35,.27)*lambert*(1.-shade);
- vec3 c=color*(base+sunlit);
+ vec3 albedo=color.r<0.?texture(groundMap,clamp(world.xy/1000.,0.,1.)).rgb:color;
+ vec3 c=albedo*(base+sunlit);
  c=mix(c,vec3(.80,.89,.9),.035+.16*smoothstep(515.,1060.,length(world.xy-vec2(500.))));
  if(vehicle)c=color*(.84+.28*lambert);
  if(world.z<-.65 && color.b>color.r && color.b>color.g){
@@ -100,7 +101,7 @@ async function gpu(canvas){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const loc={};
-  for(const k of ['model','rotor','stretch','night','seconds','depthOnly','vehicle','eye','azimuth','texel','rightRow','downRow','depthRow','depthMap'])
+  for(const k of ['model','rotor','stretch','night','seconds','depthOnly','vehicle','eye','azimuth','groundMap','texel','rightRow','downRow','depthRow','depthMap'])
     loc[k]=gl.getUniformLocation(program,k);
   const keys=Object.keys(S.kit);
   const parts=await Promise.all([...Object.values(S.landscape),...Object.values(S.kit)].map(async raw=>{
@@ -117,7 +118,20 @@ async function gpu(canvas){
   gl.bindVertexArray(decor);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);}
   const unit=[1,1,1];
+  const surfaceTexture=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,surfaceTexture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+  gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(loc.groundMap,1);
   function assemble(c){
+    if(c?.geo?.context){
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,S.SurfaceMap.texture(c.geo));
+      gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
+    }
     const C=S.City,list=[];
     const land=c?.geo?S.Terrain.view(c.geo):null;
     const add=(type,x=0,y=0,rot=0,scale=unit)=>list.push([typeof type==='number'?parts[type]:kit[type],x,y,rot,
@@ -133,7 +147,7 @@ async function gpu(canvas){
         add('road',(x+u)/2,(y+v)/2,a,[d/100,r,1]);
         if(F.bridge(c,i))add('bridge',(x+u)/2,(y+v)/2,a,[d/100,r,1]);
       });
-      for(const p of c.lots)add(F.model(p),p[0],p[1],p[2]*PI/180,[.42,.42,F.height(p[3])]);
+      if(!c.geo?.context)for(const p of c.lots)add(F.model(p),p[0],p[1],p[2]*PI/180,[.42,.42,F.height(p[3])]);
       const mesh=land?S.Relief.mesh(c):S.Boulevard.scenery(c);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
       list.push([()=>{gl.bindVertexArray(decor);gl.drawArrays(gl.TRIANGLES,0,mesh.length/6);},0,0,0,unit]);
@@ -327,7 +341,7 @@ function setup(onPick,onView){
       return x===u&&y===v?.16*(i%4):Math.atan2(x-u,v-y);
     });
     const teams=[];
-    if(city&&options.people&&renderer){
+    if(city&&options.people&&renderer&&city.geo?.layout!=='field'){
       f.people.forEach((p,i)=>{
         if(sim.kinds[i]!==2)return;
         const q=next.people[i];
@@ -365,7 +379,7 @@ function setup(onPick,onView){
       const road=city?S.City.closure(city):54;
       const [a,b]=city?.streets?S.Streets.edge(city.streets[road]).map(S.Streets.xy):S.City.edge(road).map(n=>S.City.xy(n));
       stroke(point([...a,5]),point([...b,5]),'#d05334',6);
-      badge(...point([(a[0]+b[0])/2,(a[1]+b[1])/2,17]),!city||S.City.bridge(city,road)?'封桥':'封路','#af4829');
+      badge(...point([(a[0]+b[0])/2,(a[1]+b[1])/2,17]),!city||S.City.bridge(city,road)?'封桥':city.geo?.layout==='field'?'路径中断':'封路','#af4829');
     }
     const groups=new Map();
     if(options.people||isPerson)f.people.forEach((p,i)=>{

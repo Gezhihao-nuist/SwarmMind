@@ -20,8 +20,12 @@ function mesh(c){
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
    const a=grid[y][x],b=grid[y][x+1],k=grid[y+1][x+1],v=grid[y+1][x];
    const t=.5+(a[2]+b[2]+k[2]+v[2])/(4*max(10,(T.high-T.low)*T.scale));
-   quad(a,b,k,v,tone(t));
+   quad(a,b,k,v,g.context?[-1,0,0]:tone(t));
    if(!y)edge(a,b);if(!x)edge(v,a);if(y===n-1)edge(k,v);if(x===n-1)edge(b,k);
+ }
+ if(g.context){
+   S.SurfaceMap.buildings(g,T,tri,quad);
+   return new Float32Array(out);
  }
  // Subdivide stripes at half a sample interval to follow slopes.
  function ribbon([x,y,u,v],width,rise,col){
@@ -55,6 +59,12 @@ function mesh(c){
 const plans=new WeakMap();
 function fallback(ctx,cam,c){
  const g=c.geo,T=S.Terrain.view(g);
+ if(g.context){
+   const [x,y]=cam.point([0,0]);
+   ctx.drawImage(S.SurfaceMap.texture(g),x,y,1000*cam.s,1000*cam.s);
+   ctx.fillStyle='#173d34';ctx.fillRect(...cam.point(S.City.xy(c.gateway)),8,8);
+   return;
+ }
  if(!plans.has(c)){
    const cv=document.createElement('canvas');cv.width=cv.height=1000;
    const p=cv.getContext('2d'),d=1000/T.n;

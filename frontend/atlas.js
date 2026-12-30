@@ -33,256 +33,293 @@ function shading(raw,n,unit){
  }
  ctx.putImageData(im,0,0);return cv;
 }
+const R=S.Region;
+let version,vectorPromises=new Map();
+async function endpoint(signal){
+ if(!version){
+   const res=await fetch('https://tiles.openfreemap.org/planet',{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!res.ok)throw Error('地物服务暂时不可用');
+   const m=(await res.json()).tiles[0].match(/^https:\/\/tiles\.openfreemap\.org\/planet\/([a-zA-Z0-9_-]{1,48})\//);
+   if(!m)throw Error('地图服务版本无效');
+   version=m[1];
+ }
+ return version;
+}
+async function vectorTile(key,v,signal){
+ const k=key.join('/');
+ if(vectorPromises.has(k))return vectorPromises.get(k);
+ const res=await fetch('https://tiles.openfreemap.org/planet/'+v+'/'+k+'.pbf',{signal,referrerPolicy:'no-referrer',credentials:'omit'});
+ if(!res.ok)throw Error('地物数据不可用');
+ const layers=R.read(new Uint8Array(await res.arrayBuffer()));
+ if(vectorPromises.size>=48)vectorPromises.delete(vectorPromises.keys().next().value);
+ vectorPromises.set(k,layers);return layers;
+}
+async function features(p,signal){
+ const b=R.extent(...p.slice(1)),jobs=b.keys.slice(),tiles=[],v=await endpoint(signal);
+ async function worker(){
+   while(jobs.length){
+     const key=jobs.shift();tiles.push([...key,await vectorTile(key,v,signal)]);
+   }
+ }
+ await Promise.all([worker(),worker(),worker(),worker()]);
+ return [tiles.sort((a,b)=>a[2]-b[2]||a[1]-b[1]),v];
+}
 function init(commit){
  const dialog=$('geoDialog'),cv=$('reliefMap'),ctx=cv.getContext('2d'),back=new Image();
- const places=S.places,packs=S.samples.map(c=>shading(c.geo.heights,Math.sqrt(c.geo.heights.length),c.geo.size/S.Terrain.intervals[c.geo.size]));
- const form=$('geoSearch'),input=$('geoInput'),results=$('geoResults'),mode=$('geoMode'),create=$('geoCreate');
- const cache=new Map(),labelKeys=['乌鲁木齐','喀什','拉萨','西宁','昆明','西安','北京','广州','哈尔滨','上海','武汉','长沙','福州','海口','成都','兰州','呼和浩特','青岛','长春','杭州','银川','台北','贵阳','深圳','南宁','合肥','郑州','石家庄','沈阳','太原','南昌','济南','大连'];
- const capitals=labelKeys.map(k=>[k,places.find(r=>r[0].split('|').includes(k))]).filter(r=>r[1]).map(([k,p])=>[k,p[1],p[2]]);
- let selected=G.presets[0].slice(),center=[104,33.5],zoom=4.25,W,H,drag,boxing=false,request,timer,tiles,online=false;
- const index=()=>G.presets.findIndex(p=>p.slice(1).every((x,i)=>selected[i+1]===x));
- const text=(key,t)=>$(key).textContent=t;
- function tell(msg,bad=false){text('geoStatus',msg);$('geoStatus').classList.toggle('bad',bad);}
- const frame=()=>{
-   const [a,b]=G.project(...center,zoom);
-   return {screen:(x,y)=>{const [u,v]=G.project(x,y,zoom);return [W/2+u-a,H/2+v-b];},
-           geo:(u,v)=>G.inverse(a+u-W/2,b+v-H/2,zoom),left:a-W/2,top:b-H/2};
- };
- function paint(){
+ const input=$('geoInput'),form=$('geoSearch'),results=$('geoResults'),launch=$('geoCreate');
+ const names=S.places.concat(S.regionalNames),sizeButtons=$('geoSizes'),samples=$('geoSamples');
+ const keyPlaces='乌鲁木齐 喀什 拉萨 西宁 昆明 西安 北京 广州 哈尔滨 上海 武汉 长沙 福州 海口 成都 兰州 呼和浩特 青岛 长春 杭州 银川 台北 贵阳 深圳 南宁 合肥 郑州 石家庄 沈阳 太原 南昌 济南 大连 重庆 南京 香港 澳门 杭州 三亚'.split(' ');
+ const cities=keyPlaces.map(k=>[k,names.find(p=>p[0].split('|').includes(k))]).filter(r=>r[1]).map(([k,p])=>[k,p[1],p[2]]);
+ $('wordmark').innerHTML=document.querySelector('header .brand').innerHTML;
+ let cx=104,cy=33.4,zoom=4,W,H,drag,boxing=false,labels=[],selected=null,side=2000;
+ let job=null,preview=null,serial=0,pending=null,loading=false,returning=false,timer,baseAbort;
+ const backdrops=new Map();
+ const info=(text,bad=false)=>{$('geoStatus').textContent=text;$('geoStatus').classList.toggle('bad',bad);};
+ const hint=text=>{$('mapHint').textContent=text;};
+ const sample=()=>selected?S.regions.find(c=>c.geo.size===side&&c.geo.lonE6===round(selected[1]*1e6)&&c.geo.latE6===round(selected[2]*1e6)):null;
+ function buttons(){
+   for(const el of sizeButtons.children)el.setAttribute('aria-pressed',Number(el.value)===side);
+   for(const el of samples.children)el.setAttribute('aria-pressed',S.regions[el.value]===sample());
+   launch.disabled=!selected||loading||!!input.value.trim();
+ }
+ function population(){
+   const n=+$('personCount').value,p=+$('staticRatio').value,f=floor(n*p/100),rescue=floor((n-f)/5);
+   $('share').textContent=p+'%';
+   $('populationMix').textContent=n>=1&&n<=480&&Number.isInteger(n)?'固定 '+f+' 人　疏散 '+(n-f-rescue)+' 人　救援 '+rescue+' 人':'请输入 1 至 480 的整数';
+ }
+ $('personCount').oninput=$('staticRatio').oninput=population;
+ function busy(state){
+   loading=state;
+   for(const el of dialog.querySelectorAll('button,input,select'))el.disabled=state;
+   $('geoCancel').hidden=!state;$('geoCancel').disabled=false;
+   launch.querySelector('span').textContent=state?'正在生成三维场景…':'自动建模并开始仿真';
+   buttons();
+ }
+ function stop(){
+   serial++;job?.abort();job=null;pending=null;clearTimeout(timer);baseAbort?.abort();busy(false);
+ }
+ function frame(){
+   const [x,y]=G.project(cx,cy,zoom),left=x-W/2,top=y-H/2;
+   return {left,top,pt:(a,b)=>{const [u,v]=G.project(a,b,zoom);return [u-left,v-top];},
+     geo:(x,y)=>G.inverse(left+x,top+y,zoom)};
+ }
+ function draw(){
    if(!dialog.open)return;
    W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;
    const ratio=min(2,devicePixelRatio||1);
    if(cv.width!==round(W*ratio)||cv.height!==round(H*ratio)){cv.width=round(W*ratio);cv.height=round(H*ratio);}
-   ctx.setTransform(ratio,0,0,ratio,0,0);
-   const {screen,left,top}=frame(),f=2**(zoom-5),idx=index();
-   ctx.fillStyle='#92b6b6';ctx.fillRect(0,0,W,H);
+   const {left,top,pt}=frame(),f=2**(zoom-5);
+   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#85adaa';ctx.fillRect(0,0,W,H);
    if(back.naturalWidth)ctx.drawImage(back,20*256*f-left,9*256*f-top,2816*f,1792*f);
-   let visible=0;
-   for(const [key,img] of cache){
-     const [z,x,y]=key.split('/').map(Number),width=256*2**(zoom-z),a=x*width-left,b=y*width-top;
-     if(z!==level()||a>W||a+width<0||b>H||b+width<0)continue;
-     ctx.drawImage(img,a,b,width+.5,width+.5);visible++;
+   for(const [key,img] of backdrops){
+     const [z,x,y]=key.split('/').map(Number),w=256*2**(zoom-z);
+     if(z===level())ctx.drawImage(img,x*w-left,y*w-top,w+.4,w+.4);
    }
-   if(zoom<8){
-     ctx.lineWidth=1;ctx.strokeStyle='#f4ffff3d';
-     for(let i=0;i<=150;i+=10){
-       const [x]=screen(i,33),y=screen(100,min(i,70))[1];
-       ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+   ctx.strokeStyle='#ffffff36';ctx.lineWidth=1;
+   const tick=zoom<6?10:zoom<9?2:0;
+   if(tick)for(let i=0;i<=150;i+=tick){
+     const [x]=pt(i,33),y=pt(100,min(i,70))[1];ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+   }
+   let rect=null;
+   if(selected){
+     const [,x,y,L]=selected,[s,w,n,e]=G.bounds(x,y,L);
+     const [a,b]=pt(w,n),[u,v]=pt(e,s);
+     rect=[a,b,u-a,v-b];
+     if(u-a>14){
+       if(preview?.geo?.context)ctx.drawImage(S.SurfaceMap.texture(preview.geo),...rect);
+       ctx.fillStyle='#0f344151';ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(...rect);ctx.fill('evenodd');
+       ctx.lineWidth=4;ctx.strokeStyle='white';ctx.strokeRect(...rect);ctx.lineWidth=2;ctx.strokeStyle='#007863';ctx.strokeRect(...rect);
+       ctx.fillStyle='#004d43';ctx.fillRect((a+u)/2-33,b-23,66,23);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='600 12px sans-serif';ctx.fillText(km(L),(a+u)/2,b-7);ctx.textAlign='left';
      }
    }
-   const [,lon,lat,size]=selected,[s,w,n,e]=G.bounds(lon,lat,size);
-   const [x,y]=screen(lon,lat),[a,b]=screen(w,n),[u,v]=screen(e,s);
-   if(idx>=0&&zoom>9){
-     ctx.drawImage(packs[idx],a,b,u-a,v-b);
-     const c=S.samples[idx];
-     for(const rows of [c.geo.water,c.streets]){
-       ctx.strokeStyle=rows===c.geo.water?'#57b2d1':'#f5eedc';ctx.lineWidth=rows===c.geo.water?2:1;
-       ctx.beginPath();
-       for(const [i,j,k,l] of rows){ctx.moveTo(a+i*(u-a)/1000,b+j*(v-b)/1000);ctx.lineTo(a+k*(u-a)/1000,b+l*(v-b)/1000);}
-       ctx.stroke();
-     }
-   }
-   text('geoMapState',idx>=0&&zoom>9?'样本高程':visible?'在线地形瓦片':zoom>7?'低分辨率概览':'全国高程概览');
-   const taken=[],labels=[...G.presets.map(p=>[p[0].slice(0,2),p[1],p[2],true]),...capitals];
-   if(zoom>6)for(const [name,x,y] of places){
-     if(Math.abs(x-center[0])+Math.abs(y-center[1])<1800/2**zoom&&/^[一-龥]/.test(name))labels.push([name.split('|')[0],x,y]);
+   const pts=cities.slice();labels=[];
+   if(zoom>5.4){
+     const span=1600/2**zoom;
+     for(const p of names)if(Math.abs(p[1]-cx)<span&&Math.abs(p[2]-cy)<span&&/^[一-龥]/.test(p[0]))pts.push([p[0].split('|')[0],p[1],p[2]]);
    }
    ctx.lineJoin='round';
-   for(const [name,lon,lat,pack] of labels){
-     const [i,j]=screen(lon,lat);
-     if(i<-5||j<14||i>W-22||j>H-18||taken.some(([p,q])=>Math.abs(p-i)<(pack?40:63)&&Math.abs(q-j)<24))continue;
-     taken.push([i,j]);ctx.beginPath();ctx.arc(i,j,pack?5:2.4,0,2*PI);
-     ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=pack?'#047b6b':'#203b3e';ctx.fill();
-     ctx.font=(pack?'bold 14':'500 12')+'px sans-serif';ctx.strokeStyle='#ffffffe3';ctx.lineWidth=3;
-     ctx.strokeText(name,i+7,j+4);ctx.fillText(name,i+7,j+4);
+   for(const [name,lon,lat] of pts){
+     const [x,y]=pt(lon,lat);
+     if(x<0||y<12||x>W-24||y>H-18||labels.some(p=>Math.abs(p.x-x)<64&&Math.abs(p.y-y)<24))continue;
+     if(rect&&rect[2]>50&&x>rect[0]-32&&x<rect[0]+rect[2]&&y>rect[1]&&y<rect[1]+rect[3])continue;
+     labels.push({name,x,y,lon,lat});
+     ctx.beginPath();ctx.arc(x,y,3,0,2*PI);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#203f40';ctx.fill();
+     ctx.font='600 13px sans-serif';ctx.strokeStyle='#ffffffe6';ctx.lineWidth=3;ctx.strokeText(name,x+7,y+4);ctx.fillText(name,x+7,y+4);
    }
-   if(u-a>16){
-     ctx.fillStyle='#102f3947';ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(a,b,u-a,v-b);ctx.fill('evenodd');
-     ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeRect(a,b,u-a,v-b);
-     ctx.lineWidth=2;ctx.strokeStyle='#076d62';ctx.strokeRect(a,b,u-a,v-b);
-     ctx.fillStyle='#074e48';ctx.fillRect(x-34,b-23,68,23);
-     ctx.fillStyle='#fff';ctx.font='600 12px sans-serif';ctx.textAlign='center';ctx.fillText(km(size),x,b-7);ctx.textAlign='left';
+   if(selected){
+     const [x,y]=pt(selected[1],selected[2]);
+     ctx.beginPath();ctx.arc(x,y,6,0,2*PI);ctx.fillStyle='#e9643b';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
    }
-   ctx.beginPath();ctx.arc(x,y,9,0,2*PI);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
-   ctx.fillStyle='#da5d36';ctx.fill();ctx.beginPath();ctx.arc(x,y,3,0,2*PI);ctx.fillStyle='white';ctx.fill();
    if(drag&&boxing){
-     ctx.strokeStyle='#fff';ctx.setLineDash([6,4]);ctx.strokeRect(drag.x,drag.y,drag.dx,drag.dy);ctx.setLineDash([]);
+     ctx.setLineDash([7,4]);ctx.strokeStyle='#fff';ctx.strokeRect(drag.x,drag.y,drag.dx,drag.dy);ctx.setLineDash([]);
    }
-   const mpp=40075016.7*cos(center[1]*PI/180)/(256*2**zoom),length=10**floor(Math.log10(150*mpp));
-   ctx.font='bold 11px sans-serif';ctx.fillStyle='#193f3a';ctx.strokeStyle='#ffffffd0';ctx.lineWidth=3;
-   ctx.strokeText(km(length),18,H-61);ctx.fillText(km(length),18,H-61);ctx.fillRect(18,H-56,length/mpp,2);
+   const mpp=40075016.7*cos(cy*PI/180)/(256*2**zoom);
+   const length=10**floor(Math.log10(136*mpp)),len=length*(length/mpp<45?2:1);
+   ctx.font='bold 11px sans-serif';ctx.fillStyle='#183d39';ctx.strokeStyle='#ffffffda';ctx.lineWidth=3;
+   ctx.strokeText(km(len),20,H-40);ctx.fillText(km(len),20,H-40);ctx.fillRect(20,H-36,len/mpp,2);
  }
  const level=()=>min(13,max(6,floor(zoom)-1));
- function redraw(){
-   paint();clearTimeout(timer);tiles?.abort();
-   if(!online||!dialog.open||zoom<7||request)return;
+ function refresh(){
+   draw();clearTimeout(timer);baseAbort?.abort();
+   if(!dialog.open||zoom<7||sample()||loading||drag)return;
    timer=setTimeout(async()=>{
-     const controller=tiles=new AbortController(),{left,top}=frame(),z=level(),width=256*2**(zoom-z);
-     const jobs=[];
-     for(let y=floor(top/width);y<=floor((top+H)/width);y++)
-       for(let x=floor(left/width);x<=floor((left+W)/width);x++)jobs.push([z,x,y]);
-     const end=setTimeout(()=>controller.abort(),12000);
+     const ctrl=baseAbort=new AbortController(),z=level(),{left,top}=frame(),w=256*2**(zoom-z),keys=[];
+     for(let y=floor(top/w);y<=floor((top+H)/w);y++)for(let x=floor(left/w);x<=floor((left+W)/w);x++)keys.push([z,x,y]);
      async function worker(){
-       while(!controller.signal.aborted&&jobs.length){
-         const p=jobs.shift(),id=p.join('/');
-         if(cache.has(id))continue;
+       while(keys.length&&!ctrl.signal.aborted){
+         const key=keys.shift(),id=key.join('/');if(backdrops.has(id))continue;
          try{
-           const h=await loadTile(...p,controller.signal);
-           if(cache.size>=48)cache.delete(cache.keys().next().value);
-           cache.set(id,shading(h,256,40075016.7/(256*2**z)));paint();
-         }catch{if(!controller.signal.aborted)text('geoMapState','在线瓦片缺失 · 概览');}
+           const data=await loadTile(...key,ctrl.signal);
+           if(backdrops.size>=36)backdrops.delete(backdrops.keys().next().value);
+           backdrops.set(id,shading(data,256,40075016.7/(256*2**z)));draw();
+         }catch{break;}
        }
      }
-     await Promise.all([worker(),worker(),worker()]);clearTimeout(end);
-   },450);
- }
- function summary(){
-   const [name,x,y,size]=selected,i=index();
-   text('geoCenter',name);text('geoCoords',x.toFixed(6)+'° E  /  '+y.toFixed(6)+'° N');
-   for(const [id,value] of [['geoSizes',String(size)],['geoSamples',String(i)]])
-     for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.value===value));
-   const g=S.samples[i]?.geo;
-   tell(g?'离线可用 · '+min(...g.heights)+' 至 '+max(...g.heights)+' m'+(mode.value==='osm'?'\n'+S.samples[i].streets.length+' 段道路 · '+g.buildings.length+' 栋简模':''):
-       '需联网 · 约 '+(size/S.Terrain.intervals[size]).toFixed(1)+' m 网格，精度取决于数据源');
-   create.textContent=(g?'生成场景':'联网生成场景')+'  ·  '+km(size);
- }
- function focus(){
-   center=selected.slice(1,3);
-   const scale=min(W,H)*.65*40075016.7*cos(center[1]*PI/180)/(256*selected[3]);
-   zoom=min(17,Math.log2(scale));redraw();
- }
- function choose(name,x,y,size=selected[3],fly=true){
-   if(!G.within(x,y)){results.hidden=true;return tell('请输入东经 72–136°、北纬 3–55° 内的坐标',true);}
-   selected=[Array.from(name).slice(0,22).join(''),round(x*1e6)/1e6,round(y*1e6)/1e6,size];
-   results.hidden=true;input.value='';summary();if(fly)focus();else redraw();
+     const end=setTimeout(()=>ctrl.abort(),15000);
+     await Promise.all([worker(),worker()]);clearTimeout(end);
+   },650);
  }
  function home(){
-   center=[104,33.4];zoom=max(3,min(Math.log2(W/49),Math.log2(H/45)));redraw();
+   cx=104;cy=33;zoom=max(2.6,min(Math.log2(W/50),Math.log2(H/50)));
+   hint('点击地图选择区域，滚轮缩放');refresh();
  }
- function button(label,fn,hint){
+ function focus(){
+   if(!selected)return hint('请先点击地图或搜索地点');
+   cx=selected[1];cy=selected[2];
+   zoom=min(17,Math.log2(min(W*.75,H*.62)*40075016.7*cos(cy*PI/180)/(256*side)));
+   hint('框内为仿真范围，单击可移动中心');refresh();
+ }
+ function description(city){
+   const g=city.geo,m=g.context,status=g.layout==='field'?(m.version==='unavailable'?'地物服务不可用':'缺少连通路网')+'，采用模拟步行路径':m.roads.length+' 段路 · '+g.buildings.length+' 栋简模';
+   return (sample()?'离线':'在线')+' · 高程 '+min(...g.heights)+'–'+max(...g.heights)+' m\n'+status;
+ }
+ function prepare(){
+   if(pending)return pending;
+   const i=serial,p=selected.slice(),snap=sample();
+   if(snap){preview=snap;info(description(snap));draw();return Promise.resolve(snap);}
+   const active=job=new AbortController(),ctrl=new AbortController();
+   active.signal.addEventListener('abort',()=>ctrl.abort(),{once:true});
+   const time=setTimeout(()=>active.abort(),30000),end=setTimeout(()=>ctrl.abort(),21000);
+   let gotHeight=false;info('正在读取选区高程、道路和建筑…');
+   pending=(async()=>{
+     const layers=features(p,ctrl.signal).catch(()=>[[],'unavailable']);
+     const h=await G.elevations(...p.slice(1),(...key)=>loadTile(...key,active.signal));
+     gotHeight=true;if(i===serial)info('高程已就绪，正在匹配地物…');
+     const [data,v]=await layers;
+     if(active.signal.aborted||i!==serial)throw Error('已取消');
+     const city=R.create(p,h,data,v);preview=city;
+     info(description(city),city.geo.layout==='field');draw();return city;
+   })().catch(()=>{
+     if(i===serial){info(gotHeight?'此选区数据无法建模，请缩小范围或移动中心。':'高程加载失败。请检查网络后重试，或选择离线样例。',true);pending=null;ctrl.abort();}
+     return null;
+   }).finally(()=>{clearTimeout(time);clearTimeout(end);});
+   return pending;
+ }
+ function choose(name,x,y,L=side){
+   if(loading)return;
+   results.hidden=true;
+   if(!G.within(x,y)){stop();selected=null;preview=null;buttons();draw();$("geoCenter").textContent="请重新选区";$("geoCoords").textContent="";info('请输入东经 72–136°、北纬 3–55° 范围的坐标。',true);return;}
+   stop();preview=null;side=L;selected=[Array.from(name).slice(0,22).join(''),round(x*1e6)/1e6,round(y*1e6)/1e6,L];
+   input.value='';$('geoCenter').textContent=selected[0];$('geoCoords').textContent=x.toFixed(6)+'° E  /  '+y.toFixed(6)+'° N';
+   buttons();focus();prepare();
+ }
+ function button(label,fn,details){
    const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;
-   if(hint){const span=document.createElement('span');span.textContent=hint;b.append(span);}
+   if(details){const span=document.createElement('span');span.textContent=details;b.append(span);}
    return b;
  }
  for(const size of G.sizes){
-   const b=button(km(size),()=>{selected[3]=size;summary();focus();});b.value=size;$('geoSizes').append(b);
+   const b=button(km(size),()=>{side=size;if(selected)choose(...selected.slice(0,3),size);else buttons();});b.value=size;sizeButtons.append(b);
  }
  G.presets.forEach((p,i)=>{
-   const b=button(p[0],()=>choose(...p),km(p[3]));b.value=i;$('geoSamples').append(b);
+   const b=button(p[0].split(' ')[0],()=>choose(...p),km(p[3]));b.value=i;b.title=p[0];samples.append(b);
  });
  function lookup(submit){
    const q=input.value.trim().toLowerCase();results.replaceChildren();results.hidden=!q;
    if(!q)return;
-   const numbers=q.split(/[\s,，]+/).map(Number);
-   if(numbers.length===2&&numbers.every(Number.isFinite)){
-     if(submit)choose('坐标选区',...numbers);
-     else results.append(button('使用输入坐标',()=>choose('坐标选区',...numbers)));
+   const nums=q.split(/[\s,，]+/).map(Number);
+   if(!/^[,，]|[,，]$/.test(q)&&nums.length===2&&nums.every(Number.isFinite)){
+     if(submit)choose('坐标选区',...nums);else results.append(button('使用输入的经纬度',()=>choose('坐标选区',...nums),nums.join(', ')));
      return;
    }
-   const candidates=places.filter(p=>p[0].includes(q)||p[3].toLowerCase().startsWith(q));
+   const list=names.filter(p=>p[0].includes(q)||p[3].toLowerCase().startsWith(q));
    const exact=p=>p[0].split('|').includes(q)||p[3].toLowerCase()===q;
-   const list=[...G.presets.filter(p=>p[0].includes(q)),...candidates.sort((a,b)=>Number(exact(b))-Number(exact(a)))];
-   for(const [str,x,y,d] of list.slice(0,6)){
+   for(const [str,x,y] of list.sort((a,b)=>+exact(b)-+exact(a)).slice(0,7)){
      const name=str.split('|').find(k=>k.includes(q))||str.split('|')[0];
-     results.append(button(name,()=>choose(name,x,y,typeof d==='number'?d:selected[3]),x.toFixed(2)+', '+y.toFixed(2)));
+     results.append(button(name,()=>choose(name,x,y),x.toFixed(4)+', '+y.toFixed(4)));
    }
-   if(!results.childElementCount)results.textContent='未收录该地点，请输入经度, 纬度';
+   if(!results.childElementCount)results.textContent='未收录此地名，请在地图点选或输入经度, 纬度';
    else if(submit)results.firstElementChild.click();
  }
- input.oninput=()=>lookup(false);form.onsubmit=e=>{e.preventDefault();lookup(true);};
+ input.oninput=()=>{lookup(false);buttons();};form.onsubmit=e=>{e.preventDefault();lookup(true);};
  dialog.onpointerdown=e=>{if(!form.contains(e.target))results.hidden=true;};
- function box(value){boxing=value;$('geoBox').setAttribute('aria-pressed',value);cv.style.cursor=value?'crosshair':'';}
- $('geoBox').onclick=()=>{box(!boxing);if(boxing)tell('拖出矩形，按长边匹配最近的预设边长，松开后可调整。');else summary();};
+ function box(v){boxing=v;$('geoBox').setAttribute('aria-pressed',v);cv.style.cursor=v?'crosshair':'';}
+ $('geoBox').onclick=()=>{box(!boxing);hint(boxing?'拖动框选，长边自动匹配最近的可用尺寸':'单击地图选择区域');};
  cv.onpointerdown=e=>{
-   if(request)return;
-   cv.setPointerCapture(e.pointerId);drag={x:e.offsetX,y:e.offsetY,dx:0,dy:0,...frame()};
+   if(loading)return;cv.setPointerCapture(e.pointerId);drag={x:e.offsetX,y:e.offsetY,dx:0,dy:0,...frame()};
  };
  cv.onpointermove=e=>{
-   if(!drag||request)return;
+   if(!drag||loading)return;
    drag.dx=e.offsetX-drag.x;drag.dy=e.offsetY-drag.y;
    if(!boxing){
-     const [x,y]=drag.geo(W/2-drag.dx,H/2-drag.dy);
-     center=[min(136,max(72,x)),min(55,max(3,y))];
+     const [x,y]=drag.geo(W/2-drag.dx,H/2-drag.dy);cx=min(136,max(72,x));cy=min(55,max(3,y));
    }
-   redraw();
+   draw();
  };
- cv.onpointercancel=()=>{drag=null;paint();};
- cv.onpointerup=e=>{
-   if(!drag)return;
+ cv.onpointercancel=()=>{drag=null;draw();};
+ cv.onpointerup=()=>{
+   if(!drag||loading)return;
    const {dx,dy,x,y,geo}=drag;drag=null;
-   const side=max(Math.abs(dx),Math.abs(dy));
-   if(side<5){
-     const [a,b]=geo(x,y);
-     const p=G.presets.find(p=>{const [i,j]=frame().screen(p[1],p[2]);return Math.hypot(i-x,j-y)<13;});
-     if(p)choose(...p);else choose('地图选点',a,b,selected[3],zoom<8);
+   const length=max(Math.abs(dx),Math.abs(dy));
+   if(length<5){
+     const hit=labels.find(p=>x>=p.x-6&&x<=p.x+10+p.name.length*13&&Math.abs(y-p.y)<11);
+     if(hit)choose(hit.name,hit.lon,hit.lat);else choose('地图选区',...geo(x,y));
    }else if(boxing){
-     const [a,b]=geo(x+dx/2,y+dy/2),length=side*40075016.7*cos(b*PI/180)/(256*2**zoom);
-     const size=G.sizes.reduce((k,n)=>Math.abs(n-length)<Math.abs(k-length)?n:k);
+     const [a,b]=geo(x+dx/2,y+dy/2),dist=length*40075016.7*cos(b*PI/180)/(256*2**zoom);
+     const size=G.sizes.reduce((k,n)=>Math.abs(n-dist)<Math.abs(k-dist)?n:k);
      box(false);choose('框选区域',a,b,size);
-   }
-   redraw();
+   }else refresh();
  };
  function magnify(delta,x=W/2,y=H/2){
-   if(drag||request)return;
-   const p=frame().geo(x,y);
-   zoom=min(17,max(3,zoom+delta));
+   if(drag||loading)return;
+   const p=frame().geo(x,y);zoom=min(17,max(3,zoom+delta));
    const [a,b]=G.project(...p,zoom),[u,v]=G.inverse(a+W/2-x,b+H/2-y,zoom);
-   center=[min(136,max(72,u)),min(55,max(3,v))];redraw();
+   cx=min(136,max(72,u));cy=min(55,max(3,v));refresh();
  }
- cv.onwheel=e=>{e.preventDefault();magnify(e.deltaY<0?.65:-.65,e.offsetX,e.offsetY);};
- $('geoHome').onclick=home;$('geoFocus').onclick=focus;$('geoIn').onclick=()=>magnify(1);$('geoOut').onclick=()=>magnify(-1);
- $('geoOnline').onchange=e=>{online=e.target.checked;redraw();};
- mode.onchange=summary;
- back.onload=paint;back.src='frontend/relief.jpg';
- new ResizeObserver(()=>{if(dialog.open)redraw();}).observe(cv);
- function busy(b){
-   for(const el of dialog.querySelectorAll('button,input,select'))if(el.id!=='geoClose')el.disabled=b;
- }
- $('openAtlas').onclick=()=>{
-   results.hidden=true;input.value='';online=false;$('geoOnline').checked=false;
-   dialog.showModal();paint();home();summary();
- };
+ cv.onwheel=e=>{e.preventDefault();magnify(e.deltaY<0?.5:-.5,e.offsetX,e.offsetY);};
+ $('geoHome').onclick=()=>{box(false);home();};$('geoFocus').onclick=focus;$('geoIn').onclick=()=>magnify(1);$('geoOut').onclick=()=>magnify(-1);
+ back.onload=draw;back.src='frontend/relief.jpg';
+ new ResizeObserver(()=>{if(dialog.open)draw();}).observe(cv);
  $('geoClose').onclick=()=>dialog.close();
- dialog.onclose=()=>{request?.abort();request=null;tiles?.abort();clearTimeout(timer);drag=null;box(false);busy(false);};
- create.onclick=async()=>{
-   const controller=request=new AbortController(),signal=controller.signal;
-   const [name,x,y,size]=selected,pack=S.samples[index()];
-   clearTimeout(timer);tiles?.abort();busy(true);
-   let deadline;
+ $('geoCancel').onclick=()=>{stop();info('加载已取消，可重新开始。');};
+ dialog.oncancel=e=>{if(!returning||loading){e.preventDefault();if(loading)$('geoCancel').click();}};
+ dialog.onclose=()=>{stop();drag=null;box(false);};
+ $('regionSetup').onsubmit=async e=>{
+   e.preventDefault();if(!selected||loading||!!input.value.trim())return;
+   const id=serial;busy(true);
+   const opts={users:+$('personCount').value,uavs:+$('fleetCount').value,fixed_pct:+$('staticRatio').value,mode:$('initialEvents').value};
    try{
-     let city;
-     if(pack&&mode.value==='osm')city=JSON.parse(JSON.stringify(pack));
-     else{
-       tell('正在读取选区高程…');
-       deadline=setTimeout(()=>controller.abort(),24000);
-       const h=pack?.geo.heights||await G.elevations(x,y,size,(...p)=>loadTile(...p,signal));
-       clearTimeout(deadline);
-       let data;
-       if(mode.value==='osm'){
-         if(signal.aborted)return;
-         tell('高程已就绪，正在读取道路、建筑与水系…');
-         const osm=new AbortController();signal.addEventListener('abort',()=>osm.abort(),{once:true});
-         deadline=setTimeout(()=>osm.abort(),26000);
-         try{
-           const res=await fetch('https://overpass-api.de/api/interpreter?'+new URLSearchParams({data:G.query(x,y,size)}),
-               {signal:osm.signal,referrerPolicy:'no-referrer',credentials:'omit'});
-           if(res.ok){
-             const obj=await res.json();if(!obj.remark&&Array.isArray(obj.elements))data=obj;
-           }
-         }catch{/* An unavailable street layer never substitutes terrain. */}
-       }
-       if(signal.aborted)return;
-       city=G.create([name,x,y,size],h,data,mode.value,pack?.geo.stamp);
-     }
-     if(signal.aborted||!dialog.open)return;
-     commit(city);dialog.close();
-   }catch(e){
-     if(dialog.open&&request===controller)tell(signal.aborted?'高程请求超时，已保留原场景。可选离线样本。':'未能生成，原场景已保留。请检查网络或切换离线样本。',true);
-   }finally{
-     clearTimeout(deadline);
-     if(request===controller){request=null;busy(false);}
-   }
+     const city=preview||await prepare();if(!city||id!==serial)return;
+     info('正在计算机群部署和用户接入…');
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     if(id!==serial||!dialog.open)return;
+     commit(city,opts);dialog.close();
+   }catch(err){info('仿真未启动 · '+err.message,true);}
+   finally{if(id===serial)busy(false);}
  };
+ function show(req){
+   input.value='';results.hidden=true;returning=!!req;$('geoClose').hidden=!returning;
+   if(req){
+     $('personCount').value=req.users;$('fleetCount').value=S.Dynamic.count(req);$('staticRatio').value=req.fixed_pct;
+   }
+   dialog.showModal();population();buttons();draw();
+   if(req?.city?.geo?.context){
+     const g=req.city.geo;side=g.size;selected=[req.city.name,g.lonE6/1e6,g.latE6/1e6,side];preview=req.city;
+     $('geoCenter').textContent=selected[0];$('geoCoords').textContent=selected[1].toFixed(6)+'° E  /  '+selected[2].toFixed(6)+'° N';
+     info(description(preview));focus();buttons();
+   }else{home();if(!selected)info('从全国地图选区，或直接使用离线示例。');}
+ }
+ show();return {show};
 }
-S.Atlas={init};
+S.Atlas={init,features};
 })(globalThis.Swarm);

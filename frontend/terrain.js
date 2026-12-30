@@ -9,12 +9,20 @@ function validate(g){
    return Array.isArray(list)&&list.length<=cap&&list.every(r=>Array.isArray(r)&&r.length===w&&
      r.slice(0,4).every(p=>num(p,0,1000))&&num(r[4],1,600)&&(w===5||r[0]<r[2]&&r[1]<r[3]&&num(r[5],0,1)));
  }
- if(!g||Object.keys(g).sort().join()!=='buildings,heights,latE6,layout,lonE6,size,source,stamp,water'||
+ if(g&&Object.hasOwn(g,'context')){
+   const c=g.context;
+   const rings=(a,m,w)=>Array.isArray(a)&&a.length<=m&&a.every(p=>Array.isArray(p)&&p.length>=6&&p.length<=w&&p.length%2===0&&p.every(x=>num(x,0,1000)));
+   if(!c||Object.keys(c).sort().join()!=='green,lakes,outlines,roads,version'||typeof c.version!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(c.version)||
+      !['osm','field'].includes(g.layout)||!rows(c.roads,12000,5)||c.roads.some(r=>r[4]>2)||
+      !rings(c.lakes,1600,6000)||!rings(c.green,1600,6000)||!rings(c.outlines,3200,256)||g.buildings?.length!==c.outlines.length||
+      [...c.lakes,...c.green,...c.outlines].reduce((n,r)=>n+r.length,0)>170000)throw Error('地物数据无效');
+ }
+ if(!g||Object.keys(g).filter(k=>k!=='context').sort().join()!=='buildings,heights,latE6,layout,lonE6,size,source,stamp,water'||
     !num(g.lonE6,72000000,136000000)||!num(g.latE6,3000000,55000000)||
     !Number.isInteger(g.size)||!intervals[g.size]||g.source!=='terrarium-13'||
-    !['model','osm','empty'].includes(g.layout)||typeof g.stamp!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(g.stamp)||
+    !(g.context||['model','osm','empty'].includes(g.layout))||typeof g.stamp!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(g.stamp)||
     !Array.isArray(g.heights)||g.heights.length!==(intervals[g.size]+1)**2||!g.heights.every(h=>num(h,-11000,9000))||
-    !rows(g.buildings,900,6)||!rows(g.water,1000,5))throw Error('地形快照无效');
+    !rows(g.buildings,g.context?3200:900,6)||!rows(g.water,1000,5))throw Error('地形快照无效');
 }
 class Surface{
  constructor(g){

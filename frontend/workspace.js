@@ -45,7 +45,7 @@ const labels=['固定求救','步行疏散','救援队'];
 const defaults={size_m:1000,users:240,seed:2026,fixed_pct:30,access_dbm:11,backhaul_dbm:27};
 const options={people:true,links:true,rings:false,weather:true,sites:true,names:false,trails:false};
 const switches={people:'地面人员',links:'无人机回传',rings:'理论接入范围（不含遮挡）',weather:'移动风雨区',sites:'网关与安置点标注',names:'无人机编号',trails:'最近 30 秒航迹'};
-let builder,sim,c,k=0,policy='adaptive',focus=null,following=false,panel='',preset='sample';
+let sim,c,k=0,policy='adaptive',focus=null,following=false,panel='',preset='sample';
 let playing=false,last=0,fraction=0,timer,rendered=0;
 const frame=()=>sim.frames[k],fleet=()=>frame()[policy];
 const map=Swarm.Valley(id=>{
@@ -55,11 +55,11 @@ function notice(s){
   text('notice',s);$('notice').hidden=false;
   clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,3700);
 }
-function plan(size,seed,mode){
+function plan(size,seed,mode,count=D.GRID[size]**2){
   if(mode==='custom')return c.events;
   if(mode==='clear')return [];
   const rand=n=>(seed=seed*48271%2147483647)%n;
-  const random=mode==='random', count=D.GRID[size]**2;
+  const random=mode==='random';
   return [{at:random?2*rand(110):60,kind:'storm'},
     {at:random?2*(40+rand(130)):120,kind:'flood'},
     {at:random?2*(50+rand(190)):180,kind:'outage',uav:random?1+rand(count):Math.ceil(count/2)}];
@@ -90,19 +90,21 @@ function open(name){
 function configure(request,mode,keep=false,verify=null){
   const result=M.simulate(request);
   if(verify&&!equal(verify,result.data))throw Error('实验记录与复算不一致，已保留当前任务');
-  const fromEditor=builder?.active&&request===builder.request;
-  builder?.leave();
+  const info=request.city?.geo;
+  $('regionNote').hidden=!info;
+  text('regionNote',info?(info.layout==='field'?'无可用路网 · 模拟步行路径':info.layout==='osm'?'地形 / OSM 简化地物':'模拟路网')+' · '+Math.min(...info.heights)+'–'+Math.max(...info.heights)+' m':'');
+  text('geoDetails',info?('中心 '+info.lonE6/1e6+'° E，'+info.latE6/1e6+'° N。'+(info.context?info.context.roads.length+' 段道路、'+info.buildings.length+' 栋建筑简模。楼高估算。OpenFreeMap · OpenMapTiles · © OpenStreetMap 贡献者。':'历史场景。')):'');
   $('overlay').style.cursor='grab';
   const geo=request.city?.geo;
-  text('geoSource',geo?('高程 · Mapzen / USGS / NOAA，采集于 '+geo.stamp+'。'+(geo.layout==='osm'?'初始路网简化自 © OpenStreetMap 贡献者。':'自建或模拟路网。')+'人群与事件为模拟。山体阻断回传，遮挡接入时加算 12 dB。'):'当前为模拟地图。');
+  text('geoSource',geo?('高程 · Mapzen / USGS / NOAA，采集于 '+geo.stamp+'。'+(geo.layout==='osm'?'初始路网简化自 © OpenStreetMap 贡献者。':geo.layout==='field'?'未得到连通路网，步行路径为模拟。':'自建或模拟路网。')+'人群与事件为模拟。山体阻断回传，遮挡接入时加算 12 dB。'):'当前为模拟地图。');
   text('scenarioName',request.city?.name||'河谷镇震后救援');
   text('altitude',request.city?'112':'68');$('evacStat').hidden=!request.city;
   c=request;sim=result;preset=mode;
   if(!keep){k=0;focus=null;following=false;}
   fraction=0;play(false);
   text('size',c.size_m===500?'500 m':c.size_m/1000+' km');
-  text('population',c.users+' 人');
-  const n=D.GRID[c.size_m]**2;
+  text('population',c.users+' 人');text('fleetTotal',D.count(c)+' 架');
+  const n=D.count(c);
   if(!keep){
     $('failed').replaceChildren();$('search').replaceChildren();
     for(let i=1;i<=n;i++){
@@ -113,7 +115,7 @@ function configure(request,mode,keep=false,verify=null){
     $('failed').value=String(Math.ceil(n/2));
   }
   makeEvents();
-  if(!keep){open('');if(!fromEditor)map.fit();}else update();
+  if(!keep){open('');map.fit();}else update();
 }
 function reset(){
   const size=c?.city?.geo?.size||1000;
@@ -121,27 +123,27 @@ function reset(){
     ...(c?.city?.geo?{access_dbm:20,backhaul_dbm:30}:{}),events:plan(size,2026,'sample')},'sample');
 }
 function settings(){
-  $('range').disabled=!!c.city?.geo;
+  $('uavs').value=D.count(c);$('range').disabled=!!c.city?.geo;
   for(const [id,key] of Object.entries({range:'size_m',users:'users',seed:'seed',fixed:'fixed_pct',access:'access_dbm',back:'backhaul_dbm'}))$(id).value=String(c[key]);
   $('preset').value=preset;mix();
 }
 function mix(){
   const n=Math.min(480,Math.max(0,+$('users').value|0)),fixed=Math.floor(n*+$('fixed').value/100),teams=Math.floor((n-fixed)/5);
   text('split',$('fixed').value+'%');
-  text('mix',D.GRID[$('range').value]**2+' 架无人机 · 固定 '+fixed+' · 疏散 '+(n-fixed-teams)+' · 救援 '+teams);
+  text('mix',(+$('uavs').value)+' 架无人机 · 固定 '+fixed+' · 疏散 '+(n-fixed-teams)+' · 救援 '+teams);
 }
 $('range').onchange=()=>{$('users').value=({500:120,1000:240,2000:480})[$('range').value];mix();};
-$('users').oninput=$('fixed').oninput=mix;
+$('uavs').oninput=$('users').oninput=$('fixed').oninput=mix;
 $('config').onsubmit=e=>{
   e.preventDefault();
   const size=+$('range').value, seed=+$('seed').value, mode=$('preset').value;
-  const events=plan(size,seed,mode);
-  if(events.some(e=>e.uav>D.GRID[size]**2))return notice('新机群没有原故障机号，请更换事件方案');
-  configure({...(c.city?{city:c.city}:{}),size_m:size,users:+$('users').value,seed,fixed_pct:+$('fixed').value,access_dbm:+$('access').value,backhaul_dbm:+$('back').value,events},mode);
+  const uavs=+$('uavs').value,events=plan(size,seed,mode,uavs);
+  if(events.some(e=>e.uav>uavs))return notice('新机群没有原故障机号，请更换事件方案');
+  configure({...(c.city?{city:c.city}:{}),size_m:size,uavs,users:+$('users').value,seed,fixed_pct:+$('fixed').value,access_dbm:+$('access').value,backhaul_dbm:+$('back').value,events},mode);
 };
 $('defaults').onclick=reset;
 const eventName=e=>e.kind==='outage'?uid(e.uav)+' 故障':e.kind==='storm'?'局地风雨':cutName();
-function cutName(){return !c.city||Swarm.City.bridge(c.city,Swarm.City.closure(c.city))?'桥梁中断':'道路中断';}
+function cutName(){if(c.city?.geo?.layout==='field')return '路径中断';return !c.city||Swarm.City.bridge(c.city,Swarm.City.closure(c.city))?'桥梁中断':'道路中断';}
 for(let t=0;t<=598;t+=2)$('when').add(new Option(clock(t),String(t)));
 function makeEvents(){
   const list=$('eventList'),pins=$('pins');list.replaceChildren();pins.replaceChildren();
@@ -262,11 +264,10 @@ for(const [id,name] of Object.entries(switches)){
   label.append(input);$('switches').append(label);
 }
 function draw(){
-  if(builder?.active)map.draw({editor:builder});
-  else if(sim)map.draw({sim,k,fraction,focus,policy,options});
+  if(sim)map.draw({sim,k,fraction,focus,policy,options});
 }
 function update(){
-  if(builder?.active||!sim){draw();return;}
+  if(!sim){draw();return;}
   const f=frame(),s=fleet().row,w=f.w,t=2*k;
   $('time').value=String(t);$('time').style.setProperty('--progress',(t/6)+'%');
   text('stamp',clock(t));if(c.city)text('evac',s.arrived+' / '+s.waiting);$('step').disabled=k===300;
@@ -299,12 +300,12 @@ $('play').onclick=()=>{if(k>=300)jump(0);play(!playing);};
 $('step').onclick=()=>jump(k*2+2);$('reset').onclick=()=>jump(0);
 $('time').oninput=()=>jump(+$('time').value);
 document.addEventListener('keydown',e=>{
-  if(builder?.active)return;
+  if(!sim||$('geoDialog').open)return;
   if(e.key==='Escape')open('');
   if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,input,select,summary')){e.preventDefault();$('play').click();}
 });
 function tick(now){
-  if(builder?.active)builder.tick(now);
+
   if(playing&&now-rendered>32){
     const elapsed=Math.max(0,now-last);
     last=rendered=now;
@@ -339,7 +340,8 @@ $('file').onchange=async()=>{
     if(f.size>2000000)throw Error('文件超过 2 MB');
     const raw=JSON.parse(await f.text()),full=[M.schema,M.citySchema].includes(raw?.schema);
     if(raw?.schema==='swarmmind.city/1'){
-      play(false);open('');builder.importDraft(raw.request);return;
+      configure(raw.request,'custom');if($('geoDialog').open)$('geoDialog').close();
+      notice('已载入区域并计算两组策略');return;
     }
     if(raw?.schema===D.SCHEMA){
       const prev=D.simulate(raw.request);
@@ -349,7 +351,11 @@ $('file').onchange=async()=>{
       configure(full?raw.request:raw,'custom',false,full?raw:null);
       notice(full?'已核对全部 602 帧指标':'已按配置生成任务');
     }
-  }catch(e){notice(e instanceof SyntaxError?'无法解析 JSON':e.message);}
+    if($('geoDialog').open)$('geoDialog').close();
+  }catch(e){
+    const msg=e instanceof SyntaxError?'无法解析 JSON':e.message;
+    if($('geoDialog').open)text('geoStatus',msg);else notice(msg);
+  }
 };
 $('verify').hidden=location.protocol==='file:';
 $('verify').onclick=async()=>{
@@ -362,29 +368,15 @@ $('verify').onclick=async()=>{
   }catch{notice('无法连接本机仿真服务');}
   finally{$('verify').disabled=false;text('verify','后台复算');}
 };
-text('version','SwarmMind 0.12.0-rc.1 · 应急通信演练');
-builder=Swarm.Builder.init({
-  initial:{...defaults,access_dbm:14,city:Swarm.Planning.template('harbor'),events:plan(1000,2026,'sample')},
-  draw,notice,icon,fit:()=>map.fit(),
-  valid(req){
-    const {city,access_dbm,backhaul_dbm,...base}=req;
-    Swarm.City.validate(city);D.validate(base);
-    if(city.geo&&city.geo.size!==base.size_m)throw Error('选区边长与地形快照不一致');
-    if(!Number.isInteger(access_dbm)||access_dbm<5||access_dbm>20||!Number.isInteger(backhaul_dbm)||backhaul_dbm<15||backhaul_dbm>30)throw Error('城市通信参数无效');
-  },
-  resize(req,size){return size===req.size_m?req:{...req,size_m:size,events:plan(size,req.seed,'sample')};},
-  save(req){download(JSON.stringify({schema:'swarmmind.city/1',request:req},null,2),'json','SwarmMind-city-'+req.city.name.replace(/[^a-z0-9一-龥_-]/gi,'_')+'.json');},
-  launch(req){
-    policy='adaptive';
-    try{configure(req,'custom');play(true);}catch(err){notice(err.message);}
-  }
+text('version','SwarmMind 0.13.0-rc.1 · 应急通信演练');
+const atlas=Swarm.Atlas.init((city,opts)=>{
+  const {users,uavs,fixed_pct,mode}=opts,size=city.geo.size;
+  const actual=mode;
+  const events=plan(size,2026,actual,uavs);
+  policy='adaptive';configure({...defaults,city,size_m:size,users,uavs,fixed_pct,access_dbm:20,backhaul_dbm:30,events},actual);
+  map.plan(false);map.fit();play(true);
 });
-$('editCity').onclick=()=>{play(false);open('');builder.enter(c);};
-Swarm.Atlas.init(city=>{
-  const size=city.geo.size;
-  builder.importDraft({...defaults,city,size_m:size,users:size===500?72:144,access_dbm:20,backhaul_dbm:30,events:plan(size,2026,'sample')});
-  map.plan(false);map.fit();
-  notice(city.geo.layout==='osm'?'地形与简化路网已载入 · 人群和安置点为模拟':city.geo.layout==='model'?'已载入地形 · 当前使用模拟道路':'已载入地形 · 请铺路并设置住宅和安置点');
-});
-builder.enter();window.addEventListener('resize',update);requestAnimationFrame(tick);
+$('editCity').onclick=()=>{play(false);open('');atlas.show(c);};
+$('importRun').onclick=()=>$('file').click();
+window.addEventListener('resize',update);requestAnimationFrame(tick);
 })();

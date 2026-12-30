@@ -8,15 +8,34 @@ INTERVALS={500:16,1000:32,2000:64,5000:128}
 def validate(g):
     def num(n,a,b):
         return type(n) is int and a<=n<=b
-    if not (isinstance(g,dict) and set(g)==set('lonE6 latE6 size heights buildings water layout source stamp'.split())
+    if not (isinstance(g,dict) and set(g)-{'context'}==set('lonE6 latE6 size heights buildings water layout source stamp'.split())
             and num(g['lonE6'],72000000,136000000) and num(g['latE6'],3000000,55000000)
             and type(g['size']) is int and g['size'] in INTERVALS
-            and g['source']=='terrarium-13' and g['layout'] in ('model','osm','empty')
+            and g['source']=='terrarium-13' and g['layout'] in (('field','osm') if 'context' in g else ('model','osm','empty'))
             and isinstance(g['stamp'],str) and re.fullmatch('[0-9]{4}-[0-9]{2}-[0-9]{2}',g['stamp'])
             and isinstance(g['heights'],list) and len(g['heights'])==(INTERVALS[g['size']]+1)**2
             and all(num(z,-11000,9000) for z in g['heights'])):
         raise ValueError('terrain snapshot')
-    for rows,cap,width in [(g['buildings'],900,6),(g['water'],1000,5)]:
+    if 'context' in g:
+        c=g['context']
+        if not (isinstance(c,dict) and set(c)=={'roads','green','lakes','outlines','version'}
+                and isinstance(c['version'],str) and re.fullmatch('[a-zA-Z0-9_-]{1,48}',c['version'])
+                and isinstance(c['roads'],list) and len(c['roads'])<=12000
+                and all(isinstance(r,list) and len(r)==5 and all(num(n,0,1000) for n in r[:4])
+                        and num(r[4],1,2) for r in c['roads'])):
+            raise ValueError('map data')
+        total=0
+        for layer,cap,width in [('outlines',3200,256),('green',1600,6000),('lakes',1600,6000)]:
+            rows=c[layer]
+            if not isinstance(rows,list) or len(rows)>cap:
+                raise ValueError('ring count')
+            for r in rows:
+                if not (isinstance(r,list) and 6<=len(r)<=width and not len(r)%2 and all(num(n,0,1000) for n in r)):
+                    raise ValueError('ring data')
+                total+=len(r)
+        if total>170000 or not isinstance(g['buildings'],list) or len(g['buildings'])!=len(c['outlines']):
+            raise ValueError('building geometry')
+    for rows,cap,width in [(g['buildings'],3200 if 'context' in g else 900,6),(g['water'],1000,5)]:
         if not (isinstance(rows,list) and len(rows)<=cap):
             raise ValueError('feature count')
         for r in rows:

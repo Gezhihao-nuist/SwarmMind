@@ -17,7 +17,7 @@ def build(city,meshes,place):
         for points,color in quads:
             first=len(vertices)
             vertices.extend((x,-y,h) for x,y,h in points)
-            faces.append(tuple(first+i for i in (0,3,2,1)))
+            faces.append(tuple(first+i for i in reversed(range(len(points)))))
             indices.append(color)
         if not vertices:
             return
@@ -65,16 +65,20 @@ def build(city,meshes,place):
                         yield (last_l,last_r,right,l),color
                     last_l,last_r=l,right
     def buildings():
-        for x,y,u,v,h,tag in geo['buildings']:
+        for index,(x,y,u,v,h,tag) in enumerate(geo['buildings']):
             roof=z((x+u)/2,(y+v)/2)+h*scale
             box=[(x,y),(u,y),(u,v),(x,v)]
+            if 'context' in geo:
+                ring=geo['context']['outlines'][index]
+                box=list(zip(ring[::2],ring[1::2]))
             upper=[(*p,roof) for p in box]
             base=[(*p,min(roof-1,z(*p)-1)) for p in box]
             yield upper,1 if h>=25 else 2 if (x+y)%3 else 3
-            for i in range(4):
+            for i in range(len(box)):
                 yield (upper[i],upper[i-1],base[i-1],base[i]),0
     layer('地形剖面',['82ad77','70a474','619769','50865f','457c5c','41795b','5d885e','889d6e','a5ad87','cfcaaf','594e42'],terrain())
     layer('水系示意',['3299b4'],strips(geo['water'],True))
-    layer('道路',['e3d5b1','4c5c61'],strips(city['streets'],False))
+    streets=geo['context']['roads'] if 'context' in geo else city['streets']
+    layer('道路',['e3d5b1','4c5c61'],strips(streets,False))
     layer('建筑包络',['c3bfb3','91acb9','e1d9c6','c58862'],buildings())
     return z,scale

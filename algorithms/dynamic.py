@@ -11,11 +11,37 @@ RELAY = 305**2
 INF = 10**8
 
 
+def count(c):
+    return c.get('uavs',GRID[c['size_m']]**2)
+
+
+@lru_cache(maxsize=600)
+def formation(size,n):
+    # Variable number of columns per row. Sparse fleets start near the central gateway.
+    rows=isqrt(n)
+    if n>rows*(rows+1):
+        rows+=1
+    def axis(i,m):
+        span=size if n==GRID[size]**2 else min(380*m,size)
+        centre=((size-span)*m+(2*i+1)*span)//(2*m)
+        edge=lambda j:(size-span)//2+j*span//m
+        return centre,edge(i)+10 if i else 10,edge(i+1)-10 if i<m-1 else size-10
+    out=[]
+    for j in range(rows):
+        cols=n//rows+int(j<n%rows)
+        y,top,bottom=axis(j,rows)
+        for i in range(cols):
+            x,left,right=axis(i,cols)
+            out.append((x,y,left,top,right,bottom))
+    return tuple(out)
+
+
 def validate(c):
     def integer(v, lo, hi):
         return type(v) is int and lo <= v <= hi
-    if (not isinstance(c, dict) or set(c) != {'size_m','users','fixed_pct','seed','events'}
+    if (not isinstance(c, dict) or set(c)-{'uavs'} != {'size_m','users','fixed_pct','seed','events'}
             or not integer(c['size_m'], 500, 5000) or c['size_m'] not in GRID
+            or not integer(c.get('uavs',1),1,144)
             or not integer(c['users'], 1, 480) or not integer(c['fixed_pct'], 0, 100)
             or not integer(c['seed'], 1, 999999) or not isinstance(c['events'], list)
             or len(c['events']) > 24):
@@ -25,7 +51,7 @@ def validate(c):
                 or not integer(e.get('at'), 0, 598) or e['at'] % 2):
             raise ValueError('invalid event')
         if e['kind'] == 'outage':
-            if set(e) != {'at','kind','uav'} or not integer(e['uav'], 1, GRID[c['size_m']]**2):
+            if set(e) != {'at','kind','uav'} or not integer(e['uav'], 1, count(c)):
                 raise ValueError('invalid UAV')
         elif set(e) != {'at','kind'}:
             raise ValueError('invalid fields')
@@ -196,7 +222,7 @@ def penalty(d, limit=ACCESS):
 
 def move(drones, people, fixed, parent, w, size, radio=None):
     """Local descent within grid sectors with fixed-user and backhaul guards."""
-    grid = GRID[size]
+    cells = formation(size,len(drones))
     limit = radio.radius if radio else ACCESS
     owners = [[] for _ in drones]
     for i, (j, r) in enumerate(nearest(people, drones, parent)):
@@ -210,12 +236,11 @@ def move(drones, people, fixed, parent, w, size, radio=None):
             continue
         x, y = drones[j]
         a, b = (5, 3) if wet((x, y), w['fronts'], size) else (12, 8)
-        col, row = j % grid, j//grid
+        _,_,left,top,right,bottom=cells[j]
         score = sum(penalty(r, limit)*(4 if f else 1) for _, f, r in group)
         for dx, dy in [(a,0), (-a,0), (0,a), (0,-a), (b,b), (b,-b), (-b,b), (-b,-b)]:
             q = [x+dx, y+dy]
-            if not (col*size//grid+10 <= q[0] <= (col+1)*size//grid-10
-                    and row*size//grid+10 <= q[1] <= (row+1)*size//grid-10):
+            if not (left<=q[0]<=right and top<=q[1]<=bottom):
                 continue
             value = 0
             for p, f, r in group:
@@ -261,9 +286,7 @@ def move(drones, people, fixed, parent, w, size, radio=None):
 
 class Fleet:
     def __init__(self, s, policy):
-        m = GRID[s.size]
-        self.drones = [[(2*x+1)*s.size//(2*m), (2*y+1)*s.size//(2*m)]
-                       for y in range(m) for x in range(m)]
+        self.drones = [list(p[:2]) for p in formation(s.size,count(s.c))]
         self.policy = policy
         self.via, self.pending, self.gap = [[0]*len(s.kinds) for _ in range(3)]
         self.series = []

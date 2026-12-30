@@ -141,5 +141,5 @@ function create([name,lon,lat,size],heights,data,mode='osm',stamp=new Date().toI
  S.City.validate(c);
  return c;
 }
-S.Geo={sizes,presets,within,project,inverse,bounds,decode,elevations,query,clip,create,features};
+S.Geo={sizes,presets,within,project,inverse,bounds,decode,elevations,query,clip,component,create,features};
 })(globalThis.Swarm);

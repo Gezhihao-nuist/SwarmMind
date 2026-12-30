@@ -76,3 +76,7 @@ dynamic.html 由 dynamic-ui.js 管理可编辑请求、回放和下载，dynamic
 ## W12 真实地形
 
 atlas.js 负责选区交互、取消与资源时限。geodata.js 负责坐标、解码、简化和演练地块。terrain.js 与 algorithms/terrain.py 共用同一快照契约。relief.js 和 valley-renderer.js 用局部坐标绘制地表、贴地道路、建筑、车辆及空中链路，兼容模式使用平面高程着色。Builder 的历史、暂存、设置、导入和 Mission 复算继续复用。原城市数据不含 geo 时使用旧传播和渲染逻辑。详见 [真实地形](docs/TERRAIN.md)。
+
+## W13 · 选区与仿真
+
+atlas.js 管理地图、搜索、请求取消和提交。geodata.js 与 region.js 统一投影、裁切、采样，surface.js 与 relief.js 绘制地表及楼栋，workspace.js 直接启动既有任务。动态编队、通信与地形校验保留 JavaScript 和 Python 对照。服务模式附加本机复算，界面和任务协议一致。

@@ -24,7 +24,7 @@ class LocalServer(ThreadingMixIn, WSGIServer):
         return conn, address
 
 
-VERSION = "0.12.0-rc.1"
+VERSION = "0.13.0-rc.1"
 MAX_BODY = 2_000_000
 STATIC = {path: ROOT/"启动.html" for path in
           ("/", "/dynamic.html", "/rescue.html", "/lab.html", "/demo.html", "/index.html")}
@@ -65,7 +65,7 @@ def app(env, start_response):
                               ("Content-Length", str(len(payload))),
                               ("Cache-Control", "no-store"),
                               ("X-Content-Type-Options", "nosniff"),
-                              ("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://s3.amazonaws.com/elevation-tiles-prod/terrarium/ https://overpass-api.de/api/interpreter; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")])
+                              ("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://s3.amazonaws.com/elevation-tiles-prod/terrarium/ https://tiles.openfreemap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")])
         return [payload]
     method, path = env["REQUEST_METHOD"], env["PATH_INFO"]
     if env.get("HTTP_HOST", "").split(":")[0] not in ("localhost", "127.0.0.1"):

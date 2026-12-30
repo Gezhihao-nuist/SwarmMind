@@ -46,6 +46,7 @@ const model=([x,y,a,k])=>k+(x+y)%3;
 const height=k=>k==='b'?.95:k==='t'?.73:.55;
 function blocks(c){
  const out=(c.geo?.buildings||[]).map(([a,b,x,y,h])=>[(a+x)/2,(b+y)/2,(x-a)/2,(y-b)/2,h]);
+ if(c.geo?.context)return out;
  for(const r of c.lots){
    const [x,y,a,k]=r,u=cos(a*PI/180)*.42,v=sin(a*PI/180)*.42;
    for(const [dx,dy,w,d,h] of S.cityBoxes[model(r)])

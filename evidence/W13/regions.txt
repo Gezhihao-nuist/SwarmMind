@@ -1,0 +1,5 @@
+汶川 · 岷江河谷 osm 9 tiles 1313 2425 m 4085 roads 549 buildings 4 water 4 green 487 paths 13 anchors
+南京 · 紫金山 osm 4 tiles 64 437 m 1082 roads 15 buildings 1 water 17 green 349 paths 13 anchors
+重庆 · 渝中 osm 4 tiles 143 338 m 2931 roads 782 buildings 5 water 33 green 973 paths 13 anchors
+乌鲁木齐 osm 2 tiles 832 893 m 469 roads 69 buildings 6 water 1 green 210 paths 13 anchors
+海口 osm 1 tiles -4 33 m 157 roads 13 buildings 0 water 2 green 194 paths 13 anchors

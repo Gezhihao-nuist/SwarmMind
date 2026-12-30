@@ -1,0 +1,4 @@
+汶川 · 岷江河谷 1 1 0% 301 282169 bytes 45 ms incl replay
+南京 · 紫金山 1 1 100% 301 128269 bytes 12 ms incl replay
+重庆 · 渝中 144 480 30% 301 247060 bytes 3717 ms incl replay
+汶川 · 岷江河谷 144 480 100% 301 285845 bytes 1229 ms incl replay

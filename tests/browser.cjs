@@ -1,4 +1,4 @@
-// W11 integration checks. Run via ops/browser.py with a disposable loopback server.
+// W13 integration checks. Run via ops/browser.py with a disposable loopback server.
 'use strict';
 const {chromium}=require('playwright'), fs=require('node:fs'), assert=require('node:assert/strict');
 const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=65535);
@@ -26,24 +26,23 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
       assert.equal(await (await p.request.get(url+'/'+entry+'.html')).text(),body);
     }
     await p.goto(url+'/');
-    assert.equal(await read('cityName'),'晴湾新城');
-    await click('changeCity');
-    await p.locator('[data-city="blank"]').click();
-    await click('plan');
-    await p.mouse.move(546,285);
-    await p.mouse.down();await p.mouse.move(905,285,{steps:6});await p.mouse.up();
-    assert.equal(await read('roadStat'),'0.8 km');
-    await p.locator('[data-brush="r"]').click();await p.mouse.click(566,262);
-    await p.locator('[data-brush="s"]').click();await p.mouse.click(882,308);
-    assert.equal(await read('shelterStat'),'1 处');
-    await click('undo');assert.equal(await read('shelterStat'),'0 处');
-    await click('redo');assert.equal(await read('shelterStat'),'1 处');
-    const draft=JSON.parse(await capture('saveCity','city.json'));
-    assert.equal(draft.request.city.streets.length,9);
-    await click('launch');await click('editCity');
-    assert.match(await read('zoneStat'),/^2 \/ [0-9]+$/);
-    await click('changeCity');await p.locator('[data-city="harbor"]').click();
-    await click('launch');await click('reset');
+    assert.ok(await p.locator('#geoDialog').isVisible());
+    assert.ok(await p.locator('#geoCreate').isDisabled());
+    await p.locator('#geoSamples button').nth(1).click();
+    await p.fill('#geoInput','180,0');
+    assert.ok(await p.locator('#geoCreate').isDisabled());
+    await p.fill('#geoInput','');
+    await p.fill('#fleetCount','7');await p.fill('#personCount','87');
+    await click('geoCreate');
+    await p.locator('#geoDialog').waitFor({state:'hidden'});
+    await click('reset');
+    assert.equal(await read('online'),'7 / 7');
+    assert.match(await read('served'),/\/ 87$/);
+    await click('editCity');
+    assert.equal(await p.inputValue('#fleetCount'),'7');
+    await p.setInputFiles('#file','examples/bay.json');
+    await p.locator('#geoDialog').waitFor({state:'hidden'});
+    await click('reset');
     assert.equal(await read('served'),'240 / 240');
     await p.locator('#pins button[aria-label*="故障"]').click();
     assert.equal(await read('stamp'),'03:00');
@@ -69,7 +68,7 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
     await p.getByText(/两种策略共 602 帧指标一致/).waitFor({timeout:25000});
     await open('settings');
     await p.selectOption('#range','2000');
-    await p.fill('#users','96');
+    await p.fill('#uavs','64');await p.fill('#users','96');
     await p.selectOption('#preset','clear');
     await click('apply');
     assert.equal(await read('size'),'2 km');

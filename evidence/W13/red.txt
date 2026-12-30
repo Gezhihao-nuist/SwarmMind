@@ -1,0 +1,18 @@
+.E
+======================================================================
+ERROR: test_nonsquare_and_outages (test_region.RegionTests.test_nonsquare_and_outages)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_region.py", line 9, in test_nonsquare_and_outages
+    scene=D.Scene(c)
+          ^^^^^^^^^^
+  File "algorithms/dynamic.py", line 93, in __init__
+    validate(c)
+  File "algorithms/dynamic.py", line 22, in validate
+    raise ValueError('invalid dynamic request')
+ValueError: invalid dynamic request
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+FAILED (errors=1)

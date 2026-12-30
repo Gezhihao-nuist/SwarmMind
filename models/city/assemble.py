@@ -50,7 +50,7 @@ if geo:
         raise ValueError('terrain scale mismatch')
     from models.city.terrain_mesh import build
     altitude,scale_z=build(city,meshes,place)
-    for x,y,a,k in city['lots']:
+    for x,y,a,k in ([] if geo.get('context') else city['lots']):
         z=.95 if k=='b' else .73 if k=='t' else .55
         obj=place('演练地块',k+str((x+y)%3),x,y,a*pi/180)
         obj.location.z=altitude(x,y)
@@ -101,7 +101,7 @@ if 'streets' in city and not geo:
         plate.scale=(w,w,1)
         plate.visible_shadow=False
         plate.location.z=.025*(idx%7)
-    for x,y,a,k in city['lots']:
+    for x,y,a,k in ([] if geo.get('context') else city['lots']):
         z=.95 if k=='b' else .73 if k=='t' else .55
         place('街区',k+str((x+y)%3),x,y,a*pi/180).scale=(.42,.42,z)
     # Keep decorative assets separate from the building geometry used by the radio model.

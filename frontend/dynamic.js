@@ -5,16 +5,35 @@
   const DURATION = {storm:180, flood:180, outage:90};
   const ACCESS = 115**2, RELAY = 305**2, INF = 1e8;
   const floor = Math.floor;
+  const count=c=>c.uavs??GRID[c.size_m]**2;
+  const layouts=new Map();
+  function formation(size,n){
+    const key=size*1000+n;
+    if(layouts.has(key))return layouts.get(key);
+    const out=[],rows=Math.round(Math.sqrt(n));
+    function axis(i,m){
+      const span=n===GRID[size]**2?size:Math.min(size,380*m),edge=j=>floor((size-span)/2)+floor(j*span/m);
+      return [floor(((size-span)*m+(2*i+1)*span)/(2*m)),i?edge(i)+10:10,i<m-1?edge(i+1)-10:size-10];
+    }
+    for(let j=0;j<rows;j++){
+      const cols=floor(n/rows)+Number(j<n%rows),[y,top,bottom]=axis(j,rows);
+      for(let i=0;i<cols;i++){
+        const [x,left,right]=axis(i,cols);out.push([x,y,left,top,right,bottom]);
+      }
+    }
+    layouts.set(key,out);return out;
+  }
   function validate(c) {
     const keys = (o, fields) => o && typeof o === 'object' && !Array.isArray(o)
       && Object.keys(o).sort().join(' ') === fields && Object.keys(o).length === fields.split(' ').length;
     const int = (v, a, b) => Number.isInteger(v) && a <= v && v <= b;
-    if (!keys(c,'events fixed_pct seed size_m users') || !int(c.size_m,500,5000) || !GRID[c.size_m]
+    const specified=c&&Object.hasOwn(c,'uavs');
+    if (!keys(c,specified?'events fixed_pct seed size_m uavs users':'events fixed_pct seed size_m users') || (specified&&!int(c.uavs,1,144)) || !int(c.size_m,500,5000) || !GRID[c.size_m]
         || !int(c.users,1,480) || !int(c.fixed_pct,0,100) || !int(c.seed,1,999999)
         || !Array.isArray(c.events) || c.events.length > 24) throw Error('场景参数不符合范围');
     for (const e of c.events) {
       if (!e || !int(e.at,0,598) || e.at%2 || !Object.keys(DURATION).includes(e.kind)
-          || (e.kind==='outage' ? !keys(e,'at kind uav') || !int(e.uav,1,GRID[c.size_m]**2)
+          || (e.kind==='outage' ? !keys(e,'at kind uav') || !int(e.uav,1,count(c))
                                 : !keys(e,'at kind'))) throw Error('事件格式或机号有误');
     }
   }
@@ -139,7 +158,7 @@
   const breaks=(before,after)=>before.some((x,i)=>x>=0 && after[i]<0);
   function move(drones,people,fixed,parent,w,size,radio) {
     const limit=radio?radio.radius:ACCESS;
-    const grid=GRID[size], owners=drones.map(()=>[]);
+    const cells=formation(size,drones.length), owners=drones.map(()=>[]);
     people.forEach((p,i)=>{
       const [j,r]=nearest(p,drones,parent);
       if (j) owners[j-1].push([p,i<fixed,radio?radio.cost(p,drones[j-1],r):r]);
@@ -148,12 +167,11 @@
     owners.forEach((group,j)=>{
       if (group.every(x=>x[2]<=75**2)) return;
       const [x,y]=drones[j], [a,b]=wet(drones[j],w.fronts,size)?[5,3]:[12,8];
-      const col=j%grid, row=floor(j/grid);
+      const [,,left,top,right,bottom]=cells[j];
       let score=group.reduce((s,[,f,r])=>s+penalty(r,limit)*(f?4:1),0);
       for (const [dx,dy] of [[a,0],[-a,0],[0,a],[0,-a],[b,b],[b,-b],[-b,b],[-b,-b]]) {
         const q=[x+dx,y+dy];
-        if (q[0]<floor(col*size/grid)+10 || q[0]>floor((col+1)*size/grid)-10 ||
-            q[1]<floor(row*size/grid)+10 || q[1]>floor((row+1)*size/grid)-10) continue;
+        if (q[0]<left||q[0]>right||q[1]<top||q[1]>bottom) continue;
         let value=0;
         for (const [p,f,r] of group) {
           let z=dist2(q,p);
@@ -193,8 +211,7 @@
   }
   class Fleet {
     constructor(s, policy) {
-      const m=GRID[s.size], at=x=>floor((2*x+1)*s.size/(2*m));
-      this.drones=Array.from({length:m*m},(_,i)=>[at(i%m),at(floor(i/m))]);
+      this.drones=formation(s.size,count(s.c)).map(p=>p.slice(0,2));
       this.policy=policy;
       this.via=s.kinds.map(()=>0); this.pending=this.via.slice(); this.gap=this.via.slice();
       this.series=[];
@@ -241,5 +258,5 @@
     for (const {policy,series,summary} of fleets) runs[policy]={series,summary};
     return {data:{schema:SCHEMA,request,runs},frames,kinds:s.kinds,fixed:s.fixed};
   }
-  (globalThis.Swarm ||= {}).Dynamic={simulate,validate,weather,wet,neighbours,GRID,DURATION,SCHEMA,ACCESS};
+  (globalThis.Swarm ||= {}).Dynamic={count,formation,simulate,validate,weather,wet,neighbours,GRID,DURATION,SCHEMA,ACCESS};
 })();

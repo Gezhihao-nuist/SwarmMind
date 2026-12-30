@@ -53,7 +53,9 @@ def main():
     req=read('examples/wenchuan.json')['request']
     if mission.execute(req)!=read('evidence/W12/wenchuan.json'):
         raise ValueError("W12 terrain mismatch")
-    print("PASS: W12 terrain, W11 free streets, W10 city, W09 unified entry and paired mission, W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
+    if mission.execute(read('examples/region.json')['request'])!=read('evidence/W13/region.json'):
+        raise ValueError("W13 region mismatch")
+    print("PASS: W13 selected region, W12 terrain, W11 free streets, W10 city, W09 unified entry and paired mission, W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
 
 if __name__=="__main__":
     main()

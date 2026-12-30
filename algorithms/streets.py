@@ -43,6 +43,8 @@ def validate(c):
 def blocks(c,kit):
     # Axis-aligned bounding envelopes of the rotated Blender solids.
     out=[[(a+x)/2,(b+y)/2,(x-a)/2,(y-b)/2,h] for a,b,x,y,h,_ in c.get("geo",{}).get("buildings",[])]
+    if 'context' in c.get('geo',{}):
+        return out
     for x,y,a,k in c['lots']:
         u,v=cos(radians(a))*.42,sin(radians(a))*.42
         for dx,dy,w,d,h in kit[k+str((x+y)%3)]:
