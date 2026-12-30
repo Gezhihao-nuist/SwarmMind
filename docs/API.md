@@ -106,3 +106,7 @@ POST /api/v1/dynamic 与 python3 -m backend.app --dynamic examples/dynamic.json 
 ## W10-C　swarmmind.mission/2
 
 POST /api/v1/mission 和 --mission 延用原请求并添加 city。city 包含 name、terrain（harbor / plain / valley）、zones（100 个字符按行排列）、roads（已排序且唯一的 0…219 号路段）、gateway（0…120 号交叉口）、closure（中断路段编号或 null）。横向段号为行 × 10 + 列，纵向段号为 110 + 行 × 11 + 列。无 city 时仍按原版 /1 复算。独立城市草图使用 swarmmind.city/1，允许未接通的半成品。
+
+### W11 自由街道布局
+
+保留 city/1 草图和 mission/2 实验容器。city 使用 name、terrain、gateway、closure 与 streets、lots 六项。与 W10 的 roads、zones 互斥。streets 最多 1200 段，每段 [x,y,u,v,w]，坐标为 0 至 1000 的整数，宽度类别 w 为 1 或 2。编辑器切分交叉口，节点以相同端点为准。closure 为街段下标或 null。lots 最多 700 块，每块 [中心 x,中心 y,整数角度 0…359,用地编码]，遵循原用途表。网关保持 W10 的 121 个站位。服务端按传入端点求路，不根据投影视觉交叉自动补节点。样例 examples/streets.json。

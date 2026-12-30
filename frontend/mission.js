@@ -19,12 +19,16 @@
       this.cell=c.size_m/10;
       this.grid=Array.from({length:100},()=>[]);
       const k=c.size_m/1000;
-      for(const [x,y,u,v,h] of (c.city?S.City.blocks(c.city):S.buildings))this.grid[Math.floor(y/100)*10+Math.floor(x/100)].push(
-        [(x-u)*k,(x+u)*k,(y-v)*k,(y+v)*k,(h-1.5)/this.dz]);
+      this.free=!!c.city?.streets;
+      for(const [x,y,u,v,h] of (c.city?S.City.blocks(c.city):S.buildings)){
+        const box=[(x-u)*k,(x+u)*k,(y-v)*k,(y+v)*k,(h-1.5)/this.dz];
+        for(let j=Math.max(0,Math.floor((y-v)/100));j<=Math.min(9,Math.floor((y+v)/100));j++)
+          for(let i=Math.max(0,Math.floor((x-u)/100));i<=Math.min(9,Math.floor((x+u)/100));i++)this.grid[j*10+i].push(box);
+      }
     }
     shadow(p,q){
       const [x,y]=p,dx=q[0]-x,dy=q[1]-y,d=this.cell;
-      if((!dx && x%d===0)||(!dy&&y%d===0))return false;
+      if(!this.free&&((!dx && x%d===0)||(!dy&&y%d===0)))return false;
       const u=x+this.fraction*dx,v=y+this.fraction*dy;
       for(let j=Math.floor(Math.min(y,v)/d);j<=Math.min(9,Math.floor(Math.max(y,v)/d));j++){
         for(let i=Math.floor(Math.min(x,u)/d);i<=Math.min(9,Math.floor(Math.max(x,u)/d));i++){

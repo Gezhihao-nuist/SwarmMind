@@ -49,3 +49,31 @@ dialog::backdrop{background:#142e345e;backdrop-filter:blur(5px)}
 #buildInfo{width:153px;padding:9px 12px}#buildInfo .stat{display:none}#cityScale{margin-bottom:0;font-size:10px}#changeCity{height:23px;font-size:11px;padding-top:6px;margin-top:6px}
 #tip{font-size:11px;padding:6px 8px}#templates small{display:block;margin-left:12px}#construction{max-width:calc(100% - 12px)}#palette{padding:4px;border-radius:15px}#palette button{width:54px;height:65px}#palette img{width:40px;height:40px}#palette button i{height:38px}}
 @media(max-height:570px){#buildInfo .stat,#tip{display:none}#palette button{height:56px}#palette img{height:30px}#palette button i{height:27px}.building .tools{bottom:92px}}
+#buildInfo{width:222px;padding:15px 16px 12px}
+#cityLife{margin-top:10px}
+.lifeRow,#streetBar{display:flex;gap:4px;align-items:center}
+.lifeRow button,#risk,#streetBar button{font-size:12px;padding:0 10px;height:30px;background:#eaf1ef;border-radius:8px}
+.lifeRow button{flex:1}
+.lifeRow #grow{flex:2;color:#086d5b;font-weight:650;background:#d6f3e4}
+.lifeRow #flow{min-width:40px;padding:0 6px}
+#risk{width:100%;margin:6px 0 0}
+#risk svg{width:15px}
+#riskNote{color:#ae5428;font-size:12px;margin-top:6px}
+#streetBar{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:#133532f2;pointer-events:auto;box-shadow:0 5px 17px #17232827;padding:5px 6px;margin:0 auto 5px;border-radius:12px;width:max-content;max-width:94vw}
+#streetBar button{background:transparent;color:#fff}
+#streetBar span{width:1px;height:20px;background:#a2c3bd6b;margin:0 3px}
+#cityLife button[aria-pressed=true],#streetBar button[aria-pressed=true],#cityLife button:hover{color:white;background:#08796c}
+#streetBar button:hover{background:#47655f}
+#streetBar button[aria-pressed=true]{color:#0c4a3e;background:#c4f3db}
+.building.evening #world:after{background:radial-gradient(ellipse at center,transparent 55%,#0b1e483f)}
+.building #notice{bottom:206px}
+@media(max-width:940px){#buildInfo{width:188px;padding:10px 12px}.lifeRow button,#risk{font-size:11px;padding:0 5px}}
+@media(max-width:760px){#buildInfo{width:162px}#cityLife{margin-top:5px}#streetBar{gap:1px}#streetBar button{padding:0 6px;font-size:11px}.lifeRow button,#risk{height:25px;font-size:11px;padding:0 4px}.lifeRow #flow{min-width:30px}#streetBar span{margin:0 2px}}
+#streetBar:not([hidden])+#tip{display:none}
+#streetBar:not([hidden])~#palette{margin-top:0}
+#streetBar:not([hidden])+#tip:has(#readout:not(:empty)){display:block;position:absolute;bottom:7px;right:calc(100% + 6px);padding:5px 8px}
+#streetBar:not([hidden])+#tip #instruction{display:none}
+#streetBar:not([hidden])+#tip #readout{margin:0;padding:0;border:none}
+#starting{margin-left:6px;flex:1}
+@media(max-width:1220px){#streetBar:not([hidden])+#tip:has(#readout:not(:empty)){bottom:calc(100% + 5px);right:calc(50% + 170px)}}
+@media(max-width:550px){#streetBar:not([hidden])+#tip:has(#readout:not(:empty)){bottom:calc(100% + 45px);right:50%}}

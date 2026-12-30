@@ -3,7 +3,7 @@ import bpy
 import json
 import sys
 from pathlib import Path
-from math import sin,cos,pi
+from math import sin,cos,pi,hypot,atan2
 from mathutils import Vector
 
 KIT=Path(__file__).resolve().parent
@@ -42,6 +42,7 @@ def place(group,key,x=0,y=0,angle=0):
     groups[group].objects.link(obj)
     obj.location=(x,-y,0)
     obj.rotation_euler.z=-angle
+    return obj
 
 if city['terrain']!='harbor':
     land=load(ROOT/'models/valley/RiverValley.blend',{'01','02'} if city['terrain']=='valley' else {'01'})
@@ -50,7 +51,7 @@ if city['terrain']!='harbor':
         place('地形',name)
 place('地形',city['terrain'])
 nodes=set()
-for i in city['roads']:
+for i in city.get('roads',[]):
     a,b=edge(i)
     x,y=xy(a)
     nodes.update((a,b))
@@ -62,9 +63,100 @@ for i in city['roads']:
         place('车辆','car',x+(3 if v else 36),y+(67 if v else 3),pi/2 if v else 0)
 for n in sorted(nodes):
     place('街道','junction',*xy(n))
-for i,k in enumerate(city['zones']):
+for i,k in enumerate(city.get('zones','')):
     if k!='.':
         place('街区',k+str(i%3),i%10*100+50,i//10*100+50)
+if 'streets' in city:
+    nodes={}
+    for i,(x,y,u,v,w) in enumerate(city['streets']):
+        a=atan2(v-y,u-x)
+        d=hypot(u-x,v-y)
+        breadth=1.52 if w==2 else 1
+        scale=(d/100,breadth,1)
+        mid=((x+u)/2,(y+v)/2)
+        road=place('街道','road',*mid,a)
+        road.scale=scale
+        road.location.z=(i%13)*.001
+        road.visible_shadow=False
+        for n in [(x,y),(u,v)]:
+            nodes[n]=max(nodes.get(n,0),breadth)
+        if city['terrain']=='valley' and min(x,u)<487 and max(x,u)>413:
+            place('桥梁','bridge',*mid,a).scale=scale
+        elif d>20 and i%3==0:
+            place('车辆','car',mid[0]-sin(a)*3,mid[1]+cos(a)*3,a)
+    for idx,(n,w) in enumerate(nodes.items()):
+        plate=place('街道','junction',*n)
+        plate.scale=(w,w,1)
+        plate.visible_shadow=False
+        plate.location.z=.025*(idx%7)
+    for x,y,a,k in city['lots']:
+        z=.95 if k=='b' else .73 if k=='t' else .55
+        place('街区',k+str((x+y)%3),x,y,a*pi/180).scale=(.42,.42,z)
+    # Keep decorative assets separate from the building geometry used by the radio model.
+    from algorithms.streets import nearest
+    seed=1543
+    def rnd():
+        global seed
+        seed=seed*48271%2147483647
+        return seed/2147483647
+    verts,faces,colors=[],[],[]
+    def cone(x,y,z,r,h,color,top):
+        start=len(verts)
+        for j in range(6):
+            a=pi*j/3
+            for radius,dz in ((r,0),(top,h)):
+                verts.append((x+radius*cos(a),-y+radius*sin(a),z+dz))
+        for j in range(6):
+            a,b=start+j*2,start+(j+1)%6*2
+            faces.append((a,b,b+1,a+1))
+        faces.append(tuple(range(start+1,start+12,2)))
+        colors.extend([color]*7)
+    def tree(x,y):
+        h=5+rnd()*8
+        color=int(rnd()*5)
+        cone(x,y,-.25,.6,h*.51,5,.42)
+        cone(x,y,h*.23,h*.32,h*.72,color,h*.11)
+    if city['streets']:
+        for _ in range(1470):
+            x,y=rnd()*1000,rnd()*1000
+            if city['terrain']=='valley' and abs(x-450)<47:
+                continue
+            if any((x-i)**2+(y-j)**2<625 for i,j,_,_ in city['lots']):
+                continue
+            e=nearest(x,y,city['streets'])
+            if e!=-1:
+                a,b,u,v,_=city['streets'][e]
+                t=max(0,min(1,((x-a)*(u-a)+(y-b)*(v-b))/((u-a)**2+(v-b)**2)))
+                if hypot(x-a-t*(u-a),y-b-t*(v-b))<15:
+                    continue
+            if rnd()<.48:
+                tree(x,y)
+        for a,b,u,v,w in city['streets']:
+            if city['terrain']=='valley' and min(a,u)<488 and max(a,u)>412:
+                continue
+            d=hypot(u-a,v-b)
+            dx,dy=(u-a)/d,(v-b)/d
+            r=1.52 if w==2 else 1
+            s=17
+            while s<d-7:
+                x,y=a+s*dx,b+s*dy
+                cone(x-7*r*dy,y+7*r*dx,.24,.31,4.7,6,.21)
+                cone(x-7*r*dy,y+7*r*dx,4.9,.73,.52,7,.63)
+                if w==2:
+                    tree(x+10.5*dy,y-10.5*dx)
+                s+=30
+        deco=bpy.data.meshes.new('Boulevard')
+        deco.from_pydata(verts,[],faces)
+        for name in ['36704d','618945','7b984c','47845b','96ae56','644e40','394951','ffdb75']:
+            mat=bpy.data.materials.new(name)
+            mat.diffuse_color=tuple((v/255)**2.2 for v in bytes.fromhex(name))+(1,)
+            mat.use_nodes=True
+            mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=mat.diffuse_color
+            deco.materials.append(mat)
+        for face,color in zip(deco.polygons,colors):
+            face.material_index=color
+        meshes['Boulevard']=deco
+        place('绿化和街灯','Boulevard')
 place('通信','gateway',*xy(city['gateway']))
 sc['city_name']=city['name']
 sc['layout_json']=json.dumps(city,ensure_ascii=False)
@@ -84,7 +176,7 @@ cam=bpy.data.objects.new('Overview',bpy.data.cameras.new('Axonometric'))
 sc.collection.objects.link(cam)
 sc.camera=cam
 cam.data.type='ORTHO'
-cam.data.ortho_scale=1610
+cam.data.ortho_scale=1520 if city.get("streets") else 1610
 cam.data.clip_end=10000
 yaw,pitch=-.54,.70
 target=Vector((500,-500,12))

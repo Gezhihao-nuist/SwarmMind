@@ -1,3 +1,7 @@
+# W11 · 本地交付
+
+双击启动.html。服务模式可用 python3 -m backend.app --open。离线包先用 python3 -B ops/preflight.py 核对完整性与仿真结果。完整回归使用 python3 -B ops/verify.py --require-node --ui，需 Node 和可选的 @napi-rs/canvas。Windows 用 py -3 替换 python3。服务只监听回环地址。自动暂存与旧版分开。回退前先下载草图，保留新版目录，再将旁边的 SwarmMind-W10-备份 改回 SwarmMind。旧版不能导入带 streets 和 lots 的新地图。本地仓库和完整发布包含私人历史资料，不能直接公开。
+
 # W10-C · 当前城市工作台
 
 [使用与架构](../docs/城市建造.md) · [验收与可复现实验](../evidence/W10/验收.md)。默认页面先进入建造，开始仿真后沿用同一工作台。切换或导入新草图后重新运行。

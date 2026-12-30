@@ -293,6 +293,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,input,select,summary')){e.preventDefault();$('play').click();}
 });
 function tick(now){
+  if(builder?.active)builder.tick(now);
   if(playing&&now-rendered>32){
     const elapsed=Math.max(0,now-last);
     last=rendered=now;
@@ -350,9 +351,9 @@ $('verify').onclick=async()=>{
   }catch{notice('无法连接本机仿真服务');}
   finally{$('verify').disabled=false;text('verify','后台复算');}
 };
-text('version','SwarmMind 0.10.0-rc.1 · 合成场景');
+text('version','SwarmMind 0.11.0-rc.1 · 合成场景');
 builder=Swarm.Builder.init({
-  initial:{...defaults,access_dbm:14,city:Swarm.City.template('harbor'),events:plan(1000,2026,'sample')},
+  initial:{...defaults,access_dbm:14,city:Swarm.Planning.template('harbor'),events:plan(1000,2026,'sample')},
   draw,notice,icon,fit:()=>map.fit(),
   valid(req){
     const {city,access_dbm,backhaul_dbm,...base}=req;

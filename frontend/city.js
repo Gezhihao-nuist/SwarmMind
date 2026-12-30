@@ -8,8 +8,9 @@ const xy=(v,d=100)=>[v%11*d,floor(v/11)*d];
 const cell=i=>[50+i%10*100,50+floor(i/10)*100];
 const model=(c,i)=>c.zones[i]+(i%3);
 const water=(c,i)=>c.terrain==='valley'&&i%10===4;
-const bridge=(c,id)=>id<110&&water(c,id);
+const bridge=(c,id)=>c.streets?S.Streets.bridge(c,id):id<110&&water(c,id);
 function blocks(c){
+  if(c.streets)return S.Streets.blocks(c);
   const out=[];
   for(let i=0;i<100;i++){
     const [x,y]=cell(i);
@@ -18,6 +19,7 @@ function blocks(c){
   return out;
 }
 function validate(c){
+  if(c&&Object.hasOwn(c,'streets'))return S.Streets.validate(c);
   const int=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
   if(!c||typeof c!=='object'||Object.keys(c).sort().join()!=='closure,gateway,name,roads,terrain,zones'||
      typeof c.name!=='string'||!c.name.trim()||Array.from(c.name).length>24||/[\x00-\x1f]/.test(c.name)||
@@ -28,6 +30,7 @@ function validate(c){
      Array.from(c.zones).some((v,i)=>v!=='.'&&water(c,i)))throw Error('城市文件无效，请检查地形、街区和道路编号');
 }
 function closure(c){
+  if(c.streets)return S.Streets.closure(c);
   if(c.closure!==null)return c.closure;
   const distance=id=>{
     const [u,v]=edge(id).map(n=>xy(n));
@@ -37,6 +40,7 @@ function closure(c){
 }
 function sides(i){const x=i%10,y=floor(i/10);return [i,i+10,110+y*11+x,111+y*11+x];}
 function graph(c,cut=null){
+  if(c.streets)return S.Streets.graph(c,cut);
   const adj=Array.from({length:121},()=>[]),available=new Set(),sources=[],shelters=[];
   for(const e of c.roads){
     if(e===cut)continue;
@@ -68,6 +72,7 @@ function problem(g){
 }
 class Scene{
   constructor(c,base){
+    if(c?.streets)return new S.Streets.Scene(c,base);
     validate(c);this.c=base;this.size=base.size_m;this.cell=this.size/10;
     this.cut=closure(c);this.normal=graph(c);this.closed=graph(c,this.cut);
     const err=problem(this.normal);if(err)throw Error(err);

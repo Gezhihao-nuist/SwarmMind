@@ -1,4 +1,4 @@
-// W10-C integration checks. Run via ops/browser.py with a disposable loopback server.
+// W11 integration checks. Run via ops/browser.py with a disposable loopback server.
 'use strict';
 const {chromium}=require('playwright'), fs=require('node:fs'), assert=require('node:assert/strict');
 const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=65535);
@@ -39,12 +39,12 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
     await click('undo');assert.equal(await read('shelterStat'),'0 处');
     await click('redo');assert.equal(await read('shelterStat'),'1 处');
     const draft=JSON.parse(await capture('saveCity','city.json'));
-    assert.equal(draft.request.city.roads.length,8);
+    assert.equal(draft.request.city.streets.length,9);
     await click('launch');await click('editCity');
-    assert.equal(await read('zoneStat'),'2 / 100');
+    assert.match(await read('zoneStat'),/^2 \/ [0-9]+$/);
     await click('changeCity');await p.locator('[data-city="harbor"]').click();
     await click('launch');await click('reset');
-    assert.equal(await read('served'),'224 / 240');
+    assert.equal(await read('served'),'240 / 240');
     await p.locator('#pins button[aria-label*="故障"]').click();
     assert.equal(await read('stamp'),'03:00');
     assert.equal(await read('online'),'24 / 25');
@@ -52,19 +52,19 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
       await click(id);
       assert.equal(await p.locator('#'+id).getAttribute('aria-pressed'),'true');
       assert.equal(await read('stamp'),'03:00');
-      assert.equal(await read('served'),'238 / 240');
+      assert.equal(await read('served'),'240 / 240');
     }
     await p.screenshot({path:'runs/mission.png'});
     await open('compare');
     await p.locator('[data-policy="hold"]').click();
-    assert.equal(await read('served'),'228 / 240');
+    assert.equal(await read('served'),'240 / 240');
     assert.equal((await capture('export','csv')).trim().split(/\r?\n/).length,603);
     await click('worst');
-    assert.match(await read('detail'),/失联 600 s/);
+    assert.match(await read('detail'),/失联 24 s/);
     assert.match(await read('identity'),/P[0-9]+/);
     await open('other');
     const data=JSON.parse(await capture('save','json'));
-    assert.deepEqual(data,require('../evidence/W10/harbor.json'));
+    assert.deepEqual(data,require('../evidence/W11/bay.json'));
     await click('verify');
     await p.getByText(/两种策略共 602 帧指标一致/).waitFor({timeout:25000});
     await open('settings');

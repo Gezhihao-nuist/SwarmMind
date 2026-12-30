@@ -1,7 +1,7 @@
 """The city graph is regenerated from the same road IDs and kit as the renderer."""
 import json
 from pathlib import Path
-from . import dynamic as D
+from . import dynamic as D, streets
 
 BOXES = json.loads((Path(__file__).resolve().parents[1]/'models/city/blocks.json').read_text('utf8'))
 WEIGHTS = dict(r=3,t=7,b=5,i=2,d=5,h=3)
@@ -17,11 +17,17 @@ def xy(n, d=100):
 
 
 def blocks(c):
+    if 'streets' in c:
+        return streets.blocks(c,BOXES)
     return [[50+i%10*100+x,50+i//10*100+y,u,v,h] for i,k in enumerate(c['zones'])
             for x,y,u,v,h in BOXES.get(k+str(i%3), [])]
 
 
 def validate(c):
+    if isinstance(c,dict) and 'streets' in c:
+        streets.validate(c)
+        return validate(dict(name=c['name'],terrain=c['terrain'],gateway=c['gateway'],closure=None,
+                             zones='.'*100,roads=[]))
     if not isinstance(c,dict) or set(c) != {'name','terrain','zones','roads','gateway','closure'}:
         raise ValueError('city')
     n, r, z = c['name'], c['roads'], c['zones']
@@ -80,6 +86,13 @@ class Graph:
 
 
 class Scene:
+    def __new__(cls,c,base):
+        if isinstance(c,dict) and 'streets' in c:
+            validate(c)
+            D.validate(base)
+            return streets.Scene(c,base,WEIGHTS)
+        return super().__new__(cls)
+
     def __init__(self,c,base):
         validate(c)
         D.validate(base)

@@ -1,0 +1,69 @@
+{
+  "schema": "swarmmind.city/1",
+  "request": {
+    "size_m": 1000,
+    "users": 240,
+    "fixed_pct": 30,
+    "seed": 2026,
+    "access_dbm": 14,
+    "backhaul_dbm": 27,
+    "events": [
+      {
+        "at": 60,
+        "kind": "storm"
+      },
+      {
+        "at": 120,
+        "kind": "flood"
+      },
+      {
+        "at": 180,
+        "kind": "outage",
+        "uav": 13
+      }
+    ],
+    "city": {
+      "name": "斜街测试",
+      "terrain": "plain",
+      "gateway": 60,
+      "closure": 1,
+      "streets": [
+        [
+          100,
+          100,
+          200,
+          200,
+          1
+        ],
+        [
+          200,
+          200,
+          300,
+          300,
+          2
+        ],
+        [
+          300,
+          300,
+          400,
+          400,
+          1
+        ]
+      ],
+      "lots": [
+        [
+          130,
+          170,
+          45,
+          "r"
+        ],
+        [
+          330,
+          370,
+          45,
+          "s"
+        ]
+      ]
+    }
+  }
+}

@@ -26,11 +26,12 @@ uniform vec4 rightRow,downRow,depthRow;
 uniform vec4 model;
 uniform vec4 rotor;
 uniform float azimuth;
+uniform vec3 stretch;
 uniform bool depthOnly;
 out vec3 color,world,sunPos;
 vec2 rot(vec2 a,float t){return mat2(cos(t),sin(t),-sin(t),cos(t))*a;}
 void main(){
- vec3 p=pos;
+ vec3 p=pos*stretch;
  if(rotor.w>0.)p.xy=rot(pos.xy,rotor.z)+rotor.xy;
  p.xy=rot(p.xy,azimuth);
  p=p*model.w+model.xyz;
@@ -47,7 +48,7 @@ out vec4 pixel;
 uniform highp sampler2D depthMap;
 uniform bool depthOnly,vehicle;
 uniform vec3 eye;
-uniform float texel;
+uniform float texel,night,seconds;
 void main(){
  if(depthOnly){pixel=vec4(1.);return;}
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
@@ -68,6 +69,21 @@ void main(){
  vec3 c=color*(base+sunlit);
  c=mix(c,vec3(.80,.89,.9),.035+.16*smoothstep(515.,1060.,length(world.xy-vec2(500.))));
  if(vehicle)c=color*(.84+.28*lambert);
+ if(world.z<-.65 && color.b>color.r){
+   float wave=sin(world.y*.47+seconds*.65+sin(world.x*.041))*sin(world.x*.09+world.y*.22+seconds*.3);
+   c+=vec3(.19,.30,.28)*smoothstep(.90,1.,wave);
+ }
+ if(night>0.){
+   vec3 dusk=c*vec3(.24,.34,.56)+vec3(.012,.024,.063);
+   vec2 uv=vec2(dot(world.xy,vec2(.215,.225)),world.z*.39);
+   float lit=fract(sin(dot(floor(uv),vec2(17.31,27.711)))*1565.);
+   if(abs(n.z)<.14 && world.z>4. && color.b>color.r+.09 && lit>.35 &&
+      fract(uv.x)<.73 && fract(uv.y)<.61) dusk=mix(vec3(.55,.8,.99),vec3(1.,.73,.32),lit);
+   if(world.z>4.7&&color.r>.97&&color.g>.78&&color.b<.52)dusk=vec3(1.,.85,.47);
+   if(world.z>.36&&world.z<.46&&color.r>.82)dusk=vec3(.76,.64,.4);
+   if(vehicle)dusk=color*vec3(1.,.93,.71);
+   c=mix(c,dusk,night);
+ }
  pixel=vec4(c,1.);
 }`;
 async function gpu(canvas){
@@ -84,7 +100,7 @@ async function gpu(canvas){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const loc={};
-  for(const k of ['model','rotor','depthOnly','vehicle','eye','azimuth','texel','rightRow','downRow','depthRow','depthMap'])
+  for(const k of ['model','rotor','stretch','night','seconds','depthOnly','vehicle','eye','azimuth','texel','rightRow','downRow','depthRow','depthMap'])
     loc[k]=gl.getUniformLocation(program,k);
   const keys=Object.keys(S.kit);
   const parts=await Promise.all([...Object.values(S.landscape),...Object.values(S.kit)].map(async raw=>{
@@ -97,13 +113,31 @@ async function gpu(canvas){
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
   const kit=Object.fromEntries(keys.map((k,i)=>[k,parts[8+i]]));
   let built=false,lastCity,items;
+  const buffer=gl.createBuffer(),decor=gl.createVertexArray();
+  gl.bindVertexArray(decor);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+  for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12);}
+  const unit=[1,1,1];
   function assemble(c){
     const C=S.City,list=[];
-    const add=(type,x=0,y=0,rot=0)=>list.push([typeof type==='number'?parts[type]:kit[type],x,y,rot]);
+    const add=(type,x=0,y=0,rot=0,scale=unit)=>list.push([typeof type==='number'?parts[type]:kit[type],x,y,rot,scale]);
     if(!c){for(let i=0;i<6;i++)add(i);return list;}
     if(c.terrain!=='harbor')add(0);
     if(c.terrain==='valley')add(1);
     add(c.terrain);
+    if(c.streets){
+      const F=S.Streets;
+      c.streets.forEach(([x,y,u,v,w],i)=>{
+        const d=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x),r=w===2?1.52:1;
+        add('road',(x+u)/2,(y+v)/2,a,[d/100,r,1]);
+        if(F.bridge(c,i))add('bridge',(x+u)/2,(y+v)/2,a,[d/100,r,1]);
+      });
+      for(const p of c.lots)add(F.model(p),p[0],p[1],p[2]*PI/180,[.42,.42,F.height(p[3])]);
+      const mesh=S.Boulevard.scenery(c);
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
+      list.push([()=>{gl.bindVertexArray(decor);gl.drawArrays(gl.TRIANGLES,0,mesh.length/6);},0,0,0,unit]);
+      add('gateway',...C.xy(c.gateway));
+      return list;
+    }
     const nodes=new Set();
     for(const id of c.roads){
       const [a,b]=C.edge(id),[x,y]=C.xy(a),vertical=id>=110;
@@ -119,7 +153,8 @@ async function gpu(canvas){
   }
   function town(){
     gl.uniform1i(loc.vehicle,0);gl.uniform4f(loc.rotor,0,0,0,0);
-    for(const [draw,x,y,rotation] of items){
+    for(const [draw,x,y,rotation,scale] of items){
+      gl.uniform3fv(loc.stretch,scale);
       gl.uniform4f(loc.model,x,y,0,1);gl.uniform1f(loc.azimuth,rotation);draw();
     }
   }
@@ -135,7 +170,8 @@ async function gpu(canvas){
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('无深度缓冲');
   gl.uniform1i(loc.depthMap,0);gl.uniform1f(loc.texel,1/dim);
-  return function render(cam,drones,angles,phase,city,teams=[]){
+  return function render(cam,drones,angles,phase,city,teams=[],night=false,seconds=0){
+    gl.uniform1f(loc.night,night?1:0);gl.uniform1f(loc.seconds,seconds);
     if(!built||city!==lastCity){
       items=assemble(city);lastCity=city;built=true;
       gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
@@ -148,7 +184,7 @@ async function gpu(canvas){
     gl.uniform4fv(loc.rightRow,cam.right);gl.uniform4fv(loc.downRow,cam.down);
     gl.uniform4fv(loc.depthRow,cam.depth);gl.uniform3fv(loc.eye,cam.eye);
     town();
-    gl.uniform1i(loc.vehicle,1);
+    gl.uniform1i(loc.vehicle,1);gl.uniform3fv(loc.stretch,unit);
     for(const [x,y,angle] of teams){
       gl.uniform1f(loc.azimuth,angle);gl.uniform4f(loc.rotor,0,0,0,0);
       gl.uniform4f(loc.model,x,y,.28,clamp(4/cam.s,1,1.65));kit.car();
@@ -171,7 +207,7 @@ function setup(onPick,onView){
     const img=new Image();img.onload=()=>draw();img.src='frontend/valley-'+v+'.jpg';return img;
   });
   let renderer=null,state,cam,drag,targets=[],plan=false;
-  let yaw=-.52,pitch=.72,zoom=1,cx=500,cy=500;
+  let yaw=-.52,pitch=.72,zoom=1.23,cx=500,cy=500;
   gpu(canvas).then(drawGL=>{renderer=drawGL;draw();}).catch(()=>{
     by('engine').textContent='兼容视图 · 城市以规划图显示';draw();
   });
@@ -253,7 +289,8 @@ function setup(onPick,onView){
     canvas.hidden=!renderer;bg.hidden=!!renderer;
     if(editor){
       targets=[];
-      if(renderer)renderer(cam,[],[],0,city);
+      by('lighting').disabled=!renderer;
+      if(renderer)renderer(cam,[],[],0,city,editor.cars,editor.night,editor.seconds);
       else fallback([],city);
       editOverlay();compass(1000/editor.size);
       return;
@@ -276,7 +313,7 @@ function setup(onPick,onView){
         teams.push([...mix(p,q,0).slice(0,2),Math.atan2(q[1]-p[1],q[0]-p[0])]);
       });
     }
-    if(renderer)renderer(cam,drones,angles,(k+fraction)*22,city,teams);
+    if(renderer)renderer(cam,drones,angles,(k+fraction)*22,city,teams,false,(k+fraction)*2);
     else fallback(drones,city);
     const pos=drones.map(point),gw=point(city?[...S.City.xy(city.gateway),104]:[500,500,52]);
     g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
@@ -305,7 +342,7 @@ function setup(onPick,onView){
     }
     if(f.w.flood){
       const road=city?S.City.closure(city):54;
-      const [a,b]=S.City.edge(road).map(n=>S.City.xy(n));
+      const [a,b]=city?.streets?S.Streets.edge(city.streets[road]).map(S.Streets.xy):S.City.edge(road).map(n=>S.City.xy(n));
       stroke(point([...a,5]),point([...b,5]),'#d05334',6);
       badge(...point([(a[0]+b[0])/2,(a[1]+b[1])/2,17]),!city||S.City.bridge(city,road)?'封桥':'封路','#af4829');
     }
@@ -379,7 +416,8 @@ function setup(onPick,onView){
     if(options.sites){
       if(!root&&!f.w.flood && !f.w.off.length)badge(gw[0]+34,gw[1]+17,'地面网关','#133f42');
       if(city){
-        if(zoom>1.2)for(let i=0;i<100;i++)if(city.zones[i]==='s')badge(...point([...S.City.cell(i),15]),'安置点','#406354');
+        if(zoom>1.2&&city.lots)for(const [x,y,,k] of city.lots){if(k==='s')badge(...point([x,y,10]),'安置点','#406354');}
+        if(zoom>1.2&&city.zones)for(let i=0;i<100;i++)if(city.zones[i]==='s')badge(...point([...S.City.cell(i),15]),'安置点','#406354');
       }else if(zoom>1.2)for(const [y,name] of [[150,'北'],[450,'中'],[750,'南']]){
         badge(...point([850,y,15]),name+'安置点','#406354');
       }
@@ -399,8 +437,9 @@ function setup(onPick,onView){
     by('north').style.transform='rotate('+Math.atan2(nx-mx,my-ny)+'rad)';
   }
   function magnify(f,x=cam.ox,y=cam.oy){
+    if(!cam)return;
     const a=cam.unproject(x,y);
-    zoom=clamp(zoom*f,.82,7);
+    zoom=clamp(zoom*f,.68,14);
     cam=projection();
     const b=cam.unproject(x,y);
     cx=clamp(cx+a[0]-b[0],0,1000);cy=clamp(cy+a[1]-b[1],0,1000);
@@ -434,7 +473,7 @@ function setup(onPick,onView){
       const a=drag.cam.unproject(drag.x,drag.y),b=drag.cam.unproject(e.offsetX,e.offsetY);
       cx=clamp(drag.cx+a[0]-b[0],0,1000);cy=clamp(drag.cy+a[1]-b[1],0,1000);
     }else{
-      yaw=drag.yaw+dx*.006;pitch=clamp(drag.pitch+dy*.004,.47,1.49);
+      yaw=drag.yaw+dx*.006;pitch=clamp(drag.pitch+dy*.004,.24,1.52);
     }
     draw();
   };
@@ -447,6 +486,7 @@ function setup(onPick,onView){
       if(state.editor){state.editor.finish(cam.unproject(e.offsetX,e.offsetY));editOverlay();}
       return;
     }
+    if(state.editor&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<4)state.editor.inspect(cam.unproject(e.offsetX,e.offsetY));
     if(!state.editor&&Math.hypot(e.offsetX-drag.x,e.offsetY-drag.y)<4){
       let key=null,score=1;
       for(const [x,y,id,r] of targets){

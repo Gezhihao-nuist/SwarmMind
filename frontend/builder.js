@@ -1,7 +1,7 @@
 // All edits are transactions on immutable request snapshots. Simulation reads the committed snapshot only.
 (function(S){
 'use strict';
-const C=S.City,$=id=>document.getElementById(id);
+const C=S.City,P=S.Planning,F=S.Streets,$=id=>document.getElementById(id);
 const clamp=(n,hi)=>Math.max(0,Math.min(n,hi)), floor=Math.floor;
 const tools=[
  ['view','浏览','view','拖动旋转 · 右键平移 · 滚轮缩放'],
@@ -76,6 +76,7 @@ function fallback(g,cam,c){
   g.fillStyle=c.terrain==='harbor'?'#62b4bb':'#8ea977';g.fillRect(0,0,W,H);
   polygon(g,point,500,500,546,546,'#b0c991');
   if(c.terrain==='valley')polygon(g,point,450,500,36,3000,'#57b0bb');
+  if(c.streets)return S.Frontage.plan(g,cam,c);
   for(const id of c.roads)line(g,point,id,'#647679',Math.max(1,12*s));
   Array.from(c.zones).forEach((k,i)=>{
     if(k==='.')return;
@@ -91,16 +92,30 @@ function fallback(g,cam,c){
 function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
   let req=initial,tool='view',start=null,sel=null,active=false;
   const past=[],future=[],buttons={},storeKey='swarmmind.city.v1';
-  const editor={get city(){return req.city;},get size(){return req.size_m;},get tool(){return tool;},get active(){return active;},
+  let plots=[],flow,risk=null,night=false,seconds=0,cars=[],last=0,rate=1,queue=[],due=0,sequence=false;
+  const opt={mode:'straight',width:1};
+  const editor={inspect,tick,get cars(){return cars;},get night(){return night;},get seconds(){return seconds;},get city(){return req.city;},get size(){return req.size_m;},get tool(){return tool;},get active(){return active;},
     get request(){return req;},overlay,enter,leave,importDraft,start:p=>{start=p;move(p);},move,finish,cancelStroke};
   function cancelStroke(){sel=start=null;$('readout').textContent='';}
   function move(p){
+    if(req.city.streets){
+      sel=P.select(req.city,tool,start,p,opt,plots);
+      $('readout').textContent=!sel?'':sel.rows?Math.round(sel.rows.reduce((n,r)=>n+P.size(r),0)*req.size_m/1000)+' m':
+       sel.selected?sel.selected.length+' 块':sel.id>=0?'路段 '+(sel.id+1):sel.node!==undefined?'站位 '+sel.node:'';
+      return;
+    }
     sel=selection(req.city,tool,start,p);
     $('readout').textContent=!sel?'':sel.roads?sel.roads.length*req.size_m/10+' m':sel.cells?sel.cells.length+' 块':'路口 '+sel.node;
   }
   function finish(p){
     move(p);const brush=sel;cancelStroke();
-    try{commit({...req,city:stamp(req.city,tool,brush)});}catch(e){notice(e.message);}
+    try{
+      if(!brush)return;
+      const city=(req.city.streets?P.stamp:stamp)(req.city,tool,brush);
+      if(tool==='cut'&&city.streets)$('risk').setAttribute('aria-pressed','true');
+      commit({...req,city});
+      if(tool==='cut')diagnose();
+    }catch(e){notice(e.message);}
   }
   function choose(name){
     cancelStroke();tool=name;
@@ -108,33 +123,129 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
     const [,label,,help]=tools.find(t=>t[0]===tool);
     $('instruction').textContent=help||label+' · 单击放置或拖动批量建造';
     $('overlay').style.cursor=tool==='view'?'grab':'crosshair';
+    if(req.city.streets){
+      if(tool==='road')$('instruction').textContent=opt.mode==='circle'?'从圆心向外拖动 · 松开生成环路':'拖动铺路 · 靠近现有道路自动连接';
+      if(tool==='view')$('instruction').textContent='拖动旋转 · 右键平移 · 点击街区查看疏散距离';
+      if(tool==='gateway')$('instruction').textContent='点击白色站位迁移地面网关';
+      if('rtbipshd'.includes(tool))$('instruction').textContent=label+' · 点击亮框建造，拖动可批量划区';
+      if(tool==='bulldoze')$('instruction').textContent='点击拆除路段 · 从地块起笔拖动可批量清理建筑';
+    }
+    $('streetBar').hidden=tool!=='road'||!req.city.streets;
     if(active)draw();
   }
   function refresh(){
     const c=req.city,g=C.graph(c);
     $('cityName').textContent=c.name;
-    $('roadStat').textContent=(c.roads.length*req.size_m/10000).toFixed(1)+' km';
-    $('zoneStat').textContent=Array.from(c.zones).filter(k=>k!=='.').length+' / '+(c.terrain==='valley'?90:100);
+    $('cityLife').hidden=!c.streets;
+    $('streetBar').hidden=tool!=='road'||!c.streets;
+    if(c.streets){
+      plots=P.parcels(c);
+      if(flow?.streets!==c.streets){
+        flow=S.Boulevard.traffic(c,g);flow.streets=c.streets;cars=flow(0);
+      }
+      $('roadStat').textContent=(c.streets.reduce((n,r)=>n+P.size(r),0)*req.size_m/1e6).toFixed(1)+' km';
+      $('zoneStat').textContent=c.lots.length+' / '+plots.length;
+    }else{
+      flow=null;cars=[];risk=null;
+      $('roadStat').textContent=(c.roads.length*req.size_m/10000).toFixed(1)+' km';
+      $('zoneStat').textContent=Array.from(c.zones).filter(k=>k!=='.').length+' / '+(c.terrain==='valley'?90:100);
+    }
+    diagnose();
     $('shelterStat').textContent=g.shelters.length+' 处';
     $('cityScale').textContent=(req.size_m===500?'500 m':req.size_m/1000+' km')+' · '+req.users+' 人 · '+S.Dynamic.GRID[req.size_m]**2+' 架';
-    const warning=C.problem(g)||(g.disconnected?g.disconnected+' 个街区有住户无法沿路到达安置点':g.inactive?g.inactive+' 个未临路街区暂不参与仿真':'');
+    const warning=c.streets&&!c.streets.length?'选择道路工具，拖动铺设第一条街道':c.streets&&!c.lots.length?'可点击沿街发展，也可手动选择住宅和安置点':C.problem(g)||(g.disconnected?g.disconnected+' 个街区有住户无法沿路到达安置点':g.inactive?g.inactive+' 个未临路街区暂不参与仿真':'');
     $('cityAlert').textContent=warning;$('cityAlert').hidden=!warning;
     $('undo').disabled=!past.length;$('redo').disabled=!future.length;
     $('launch').title=C.problem(g)||'从 00:00 运行当前城市';
     draw();
   }
+  function inspect(p){
+    const c=req.city;
+    if(!c.streets||tool!=='view')return;
+    const i=c.lots.findIndex(q=>F.dist(p,q)<23**2);
+    if(i===-1)return;
+    const g=risk?.g||C.graph(c),id=g.access[i],kind=c.lots[i][3];
+    const d=id===-1||risk?.id===id?Infinity:Math.min(...g.links[id].map(n=>g.route().costs.get(n)??Infinity));
+    notice(tools.find(t=>t[0]===kind)[1]+' · '+(Number.isFinite(d)?'最近路口到安置点 '+Math.round(d*req.size_m/100000)+' m':'当前无可用疏散路径'));
+  }
+  function diagnose(){
+    const c=req.city;
+    risk=null;
+    if(c.streets&&$('risk').getAttribute('aria-pressed')==='true'){
+      const id=C.closure(c),g=C.graph(c,id);
+      risk={id,g};
+      const blocked=c.lots.filter((p,i)=>{
+        const e=g.access[i];
+        return !['s','p'].includes(p[3])&&(e===-1||e===id||!g.route().next.has(g.links[e][0]));
+      }).length;
+      $('riskNote').textContent=id===null?'请先铺设道路':'封闭路段 '+(id+1)+' 后 · '+blocked+' 个需求地块不可达';
+    }
+    $('riskNote').hidden=!risk;
+  }
+  function stopGrowing(){
+    queue=[];sequence=false;
+    $('grow').textContent='沿街发展';$('grow').setAttribute('aria-pressed','false');
+  }
+  function grow(){
+    if(queue.length){stopGrowing();return;}
+    const c=req.city;
+    const order=plots.filter(p=>!p[3]).sort((a,b)=>F.dist(a,[500,500])-F.dist(b,[500,500]));
+    if(!order.length)return notice('没有可建空地，请铺设新路，或新建城市时选择「保留路网」');
+    const hasCamp=c.lots.some(p=>p[3]==='s');
+    const hasHomes=c.lots.some(p=>'rtbihd'.includes(p[3]));
+    queue=order.slice(0,700-c.lots.length).map(([x,y,a],i)=>{
+      const d=Math.hypot(x-500,y-500),u=(x*17+y*53)%100;
+      const k=i===0&&!hasHomes?'r':!hasCamp&&i===(hasHomes?0:1)?'s':u<11?'p':u<14?'h':
+        d<165?'b':d<315?'t':y>735&&u>48?'i':'r';
+      return [x,y,a,k];
+    });
+    if(!queue.length)return notice('已达到地块上限');
+    due=0;rate=rate||1;speedLabel();
+    $('grow').setAttribute('aria-pressed','true');
+  }
+  function tick(now){
+    if(!active||!flow||document.hidden||now-last<60)return;
+    const dt=Math.min(.15,(now-last)/1000)*rate;last=now;
+    if(!rate||document.querySelector('dialog[open]')||!req.city.streets.length)return;
+    seconds+=dt;cars=flow(dt);
+    if(queue.length&&seconds>=due&&!start){
+      sel=null;
+      const lots=req.city.lots.concat(queue.splice(0,3));
+      const next={...req,city:{...req.city,lots}};
+      valid(next);
+      if(!sequence){past.push(req);if(past.length>100)past.shift();future.length=0;sequence=true;}
+      req=next;due=seconds+.46;
+      refresh();persist();
+      $('grow').textContent='停止 · '+queue.length;
+      if(!queue.length)stopGrowing();
+    }else draw();
+  }
+  function speedLabel(){
+    $('flow').textContent=rate===0?'继续':rate===1?'1×':rate+'×';
+    $('flow').setAttribute('aria-label',rate?'城市速度 '+rate+' 倍，点击切换':'继续城市发展');
+  }
+  $('flow').onclick=()=>{rate=rate===1?3:rate===3?0:1;speedLabel();};
+  $('risk').onclick=()=>{$('risk').setAttribute('aria-pressed',!risk);diagnose();draw();};
+  $('grow').onclick=grow;
+  $('lighting').onclick=()=>{night=!night;$('lighting').setAttribute('aria-pressed',night);$('lighting').textContent=night?'日景':'夜景';document.body.classList.toggle('evening',night);draw();};
+  for(const b of $('streetBar').querySelectorAll('button'))b.onclick=()=>{
+    const which=b.dataset.mode?'mode':'width';
+    opt[which]=which==='mode'?b.dataset.mode:+b.dataset.width;
+    for(const x of $('streetBar').querySelectorAll('[data-'+which+']'))x.setAttribute('aria-pressed',x===b);
+    choose('road');
+  };
   function persist(){
-    try{localStorage.setItem(storeKey,JSON.stringify(req));}
+    try{localStorage.setItem(storeKey+'.streets',JSON.stringify(req));}
     catch{notice('此浏览器不能自动暂存，请用“保存城市”下载文件');}
   }
   function commit(next,reset=false){
-    valid(next);
+    valid(next);stopGrowing();
     if(JSON.stringify(req)===JSON.stringify(next))return;
     past.push(req);if(past.length>100)past.shift();future.length=0;req=next;
     refresh();if(reset)fit();persist();
   }
   function history(from,to){
-    if(from.length){cancelStroke();to.push(req);req=from.pop();refresh();persist();}
+    if(from.length){stopGrowing();cancelStroke();to.push(req);req=from.pop();refresh();persist();}
   }
   function enter(data){
     if(data?.city){
@@ -142,7 +253,7 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
     }else if(data)notice('旧版实验按原口径保留，已返回上次建造草图');
     active=true;document.body.classList.add('building');choose('view');refresh();
   }
-  function leave(){active=false;cancelStroke();document.body.classList.remove('building');}
+  function leave(){stopGrowing();active=false;cancelStroke();document.body.classList.remove('building');}
   function importDraft(data){
     valid(data);
     if(!active)enter();
@@ -150,6 +261,7 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
   }
   function overlay(g,cam,badge){
     const {point,s}=cam,c=req.city;
+    if(c.streets)return S.Frontage.layer(g,cam,c,tool,sel,plots,badge,risk);
     g.save();g.lineCap='round';
     if(tool!=='view'){
       g.setLineDash([3,4]);
@@ -190,13 +302,16 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
     }
   }
   function replace(c){
-    if($('landOnly').checked)c={...C.template('blank'),terrain:c.terrain};
-    $('landOnly').checked=false;
-    $('atlas').close();commit({...req,city:c},true);choose(c.roads.length?'view':'road');
+    if($('starting').value==='land')c={...P.template('blank'),terrain:c.terrain};
+    if($('starting').value==='roads')c={...c,lots:[]};
+    $('starting').value='full';
+    $('risk').setAttribute('aria-pressed','false');
+    stopGrowing();
+    $('atlas').close();commit({...req,city:c},true);diagnose();choose(c.streets.length?'view':'road');
   }
   function cards(){
     for(const [kind,label,caption] of [['harbor','晴湾新城','滨海商务区'],['valley','双桥河谷','跨河疏散'],['plain','林间小镇','分散居住'],['blank','空白用地','从第一条路开始']]){
-      const b=document.createElement('button'),cv=document.createElement('canvas'),c=C.template(kind);
+      const b=document.createElement('button'),cv=document.createElement('canvas'),c=P.template(kind);
       cv.width=540;cv.height=280;
       const g=cv.getContext('2d');
       fallback(g,{W:540,H:280,s:.315,point:([x,y])=>[268+(x-500)*.364+(y-500)*.143,136+(y-500)*.234-(x-500)*.083]},c);
@@ -206,9 +321,9 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
     }
   }
   $('undo').onclick=()=>history(past,future);$('redo').onclick=()=>history(future,past);
-  $('cities').onclick=$('changeCity').onclick=()=>{$('landOnly').checked=false;$('atlas').showModal();};
+  $('cities').onclick=$('changeCity').onclick=()=>{$('starting').value='full';$('atlas').showModal();};
   $('atlasClose').onclick=()=>$('atlas').close();
-  $('roll').onclick=()=>replace(C.template('random',1+Math.floor(Math.random()*999999)));
+  $('roll').onclick=()=>replace(P.template('random',1+Math.floor(Math.random()*999999)));
   $('importCity').onclick=()=>{$('atlas').close();$('file').click();};
   $('saveCity').onclick=()=>save(req);
   $('buildConfig').onclick=()=>{
@@ -230,13 +345,17 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
   document.addEventListener('keydown',e=>{
     if(!active||document.querySelector('dialog[open]')||e.target.closest('input,select'))return;
     if(e.key==='Escape')choose('view');
+    if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      const key={v:'view',r:'road',b:'bulldoze','1':'r','2':'t','3':'b','4':'s'}[e.key.toLowerCase()];
+      if(key)choose(key);
+    }
     if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
       e.preventDefault();(e.shiftKey||e.key.toLowerCase()==='y'?$('redo'):$('undo')).click();
     }
   });
   addTools();cards();
   try{
-    const saved=localStorage.getItem(storeKey);
+    const saved=localStorage.getItem(storeKey+'.streets');
     if(saved){const data=JSON.parse(saved);valid(data);req=data;}
   }catch{/* File origins can disable browser storage. JSON export remains available. */}
   return editor;

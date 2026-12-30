@@ -53,6 +53,7 @@ def main():
         run('dynamic',['node','tests/dynamic.cjs'])
         run('mission',['node','tests/mission.cjs'])
         run('city',['node','tests/city.cjs'])
+        run('streets',['node','tests/streets.cjs'])
         if args.ui:
             run('ui',['node','tests/ui.cjs'])
     else:
