@@ -54,6 +54,7 @@ def main():
         run('mission',['node','tests/mission.cjs'])
         run('city',['node','tests/city.cjs'])
         run('streets',['node','tests/streets.cjs'])
+        run('terrain',['node','tests/terrain.cjs'])
         if args.ui:
             run('ui',['node','tests/ui.cjs'])
     else:

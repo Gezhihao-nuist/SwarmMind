@@ -69,7 +69,7 @@ void main(){
  vec3 c=color*(base+sunlit);
  c=mix(c,vec3(.80,.89,.9),.035+.16*smoothstep(515.,1060.,length(world.xy-vec2(500.))));
  if(vehicle)c=color*(.84+.28*lambert);
- if(world.z<-.65 && color.b>color.r){
+ if(world.z<-.65 && color.b>color.r && color.b>color.g){
    float wave=sin(world.y*.47+seconds*.65+sin(world.x*.041))*sin(world.x*.09+world.y*.22+seconds*.3);
    c+=vec3(.19,.30,.28)*smoothstep(.90,1.,wave);
  }
@@ -119,20 +119,22 @@ async function gpu(canvas){
   const unit=[1,1,1];
   function assemble(c){
     const C=S.City,list=[];
-    const add=(type,x=0,y=0,rot=0,scale=unit)=>list.push([typeof type==='number'?parts[type]:kit[type],x,y,rot,scale]);
+    const land=c?.geo?S.Terrain.view(c.geo):null;
+    const add=(type,x=0,y=0,rot=0,scale=unit)=>list.push([typeof type==='number'?parts[type]:kit[type],x,y,rot,
+      land?[scale[0],scale[1],scale[2]*land.scale]:scale,land?land.z(x,y):0]);
     if(!c){for(let i=0;i<6;i++)add(i);return list;}
-    if(c.terrain!=='harbor')add(0);
+    if(!land&&c.terrain!=='harbor')add(0);
     if(c.terrain==='valley')add(1);
-    add(c.terrain);
+    if(!land)add(c.terrain);
     if(c.streets){
       const F=S.Streets;
-      c.streets.forEach(([x,y,u,v,w],i)=>{
+      if(!land)c.streets.forEach(([x,y,u,v,w],i)=>{
         const d=Math.hypot(u-x,v-y),a=Math.atan2(v-y,u-x),r=w===2?1.52:1;
         add('road',(x+u)/2,(y+v)/2,a,[d/100,r,1]);
         if(F.bridge(c,i))add('bridge',(x+u)/2,(y+v)/2,a,[d/100,r,1]);
       });
       for(const p of c.lots)add(F.model(p),p[0],p[1],p[2]*PI/180,[.42,.42,F.height(p[3])]);
-      const mesh=S.Boulevard.scenery(c);
+      const mesh=land?S.Relief.mesh(c):S.Boulevard.scenery(c);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
       list.push([()=>{gl.bindVertexArray(decor);gl.drawArrays(gl.TRIANGLES,0,mesh.length/6);},0,0,0,unit]);
       add('gateway',...C.xy(c.gateway));
@@ -153,9 +155,9 @@ async function gpu(canvas){
   }
   function town(){
     gl.uniform1i(loc.vehicle,0);gl.uniform4f(loc.rotor,0,0,0,0);
-    for(const [draw,x,y,rotation,scale] of items){
+    for(const [draw,x,y,rotation,scale,z=0] of items){
       gl.uniform3fv(loc.stretch,scale);
-      gl.uniform4f(loc.model,x,y,0,1);gl.uniform1f(loc.azimuth,rotation);draw();
+      gl.uniform4f(loc.model,x,y,z,1);gl.uniform1f(loc.azimuth,rotation);draw();
     }
   }
   const dim=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
@@ -187,12 +189,12 @@ async function gpu(canvas){
     gl.uniform1i(loc.vehicle,1);gl.uniform3fv(loc.stretch,unit);
     for(const [x,y,angle] of teams){
       gl.uniform1f(loc.azimuth,angle);gl.uniform4f(loc.rotor,0,0,0,0);
-      gl.uniform4f(loc.model,x,y,.28,clamp(4/cam.s,1,1.65));kit.car();
+      gl.uniform4f(loc.model,x,y,cam.land?cam.land.z(x,y)+2.5:.28,cam.land?.scale||clamp(4/cam.s,1,1.65));kit.car();
     }
     const width=clamp(cam.radius/cam.s,4,25);
     drones.forEach(([x,y,z],j)=>{
       gl.uniform1f(loc.azimuth,angles[j]);
-      gl.uniform4f(loc.model,x,y,z,width);gl.uniform4f(loc.rotor,0,0,0,0);parts[6]();
+      gl.uniform4f(loc.model,x,y,cam.land?cam.land.z(x,y,z):z,width);gl.uniform4f(loc.rotor,0,0,0,0);parts[6]();
       for(const a of [-1,1])for(const b of [-1,1]){
         gl.uniform4f(loc.rotor,.69*a,.63*b,phase*a*b+j,1);parts[7]();
       }
@@ -220,7 +222,9 @@ function setup(onPick,onView){
       const w=Math.round(W*dpr),h=Math.round(H*dpr);
       if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
     }
-    const a=plan?0:renderer?yaw:-.43,b=plan?PI/2:renderer?pitch:.84;
+    const geo=(state.editor?.city||state.sim?.data.request.city)?.geo;
+    const land=geo?S.Terrain.view(geo):null,flat=plan||(land&&!renderer);
+    const a=flat?0:renderer?yaw:-.43,b=flat?PI/2:renderer?pitch:.84;
     const cw=cos(a),sw=sin(a),sb=sin(b),cb=cos(b);
     const ox=W/2+(W>820?Math.min(88,W*.067):0);
     // Fit all four outer intersections above the playback bar.
@@ -232,10 +236,26 @@ function setup(onPick,onView){
     const eye=[sw*cb,cw*cb,sb];
     const row=(x,y,z,f,t)=>[x*f,y*f,z*f,t-(cx*x+cy*y)*f];
     const point=([x,y,z=0])=>[ox+safe*((x-cx)*cw-(y-cy)*sw),
-      oy+safe*((x-cx)*sw*sb+(y-cy)*cw*sb-z*cb)];
-    const unproject=(x,y)=>[cx+((x-ox)*cw+(y-oy)*sw/sb)/safe,cy+(-(x-ox)*sw+(y-oy)*cw/sb)/safe];
-    return {W,H,dpr,s:safe,ox,oy,eye,point,unproject,
-      radius:clamp((state.sim?.data.request.size_m===2000?8.8:12.2)*zoom**.48,7,30),
+      oy+safe*((x-cx)*sw*sb+(y-cy)*cw*sb-(land?land.z(x,y,z):z)*cb)];
+    const plane=(x,y)=>[cx+((x-ox)*cw+(y-oy)*sw/sb)/safe,cy+(-(x-ox)*sw+(y-oy)*cw/sb)/safe];
+    function unproject(x,y){
+      if(!land||flat)return plane(x,y);
+      // Intersect the view ray with the first visible crossing of the surface.
+      let a=(land.high-land.base)*land.scale,b=(land.low-land.base)*land.scale;
+      const step=(a-b)/96;
+      if(step<.001)return plane(x,y);
+      for(let j=1;j<=96;j++){
+        const h=a-step*j,p=plane(x,y+safe*cb*h);
+        if(h<=land.z(...p)+1e-6){b=h;a=h+step;break;}
+      }
+      for(let j=0;j<13;j++){
+        const h=(a+b)/2;
+        if(h>land.z(...plane(x,y+safe*cb*h)))a=h;else b=h;
+      }
+      return plane(x,y+safe*cb*b);
+    }
+    return {W,H,dpr,s:safe,ox,oy,eye,point,unproject,land,plane,
+      radius:clamp((geo?.size===5000?6.2:state.sim?.data.request.size_m===2000?8.8:12.2)*zoom**.48,7,30),
       right:row(cw,-sw,0,2*safe/W,2*ox/W-1),down:row(sw*sb,cw*sb,-cb,-2*safe/H,1-2*oy/H),
       depth:row(...eye,-1/3800,0)};
   }
@@ -244,7 +264,8 @@ function setup(onPick,onView){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.fillStyle='#b4cbb3';ctx.fillRect(0,0,W,H);
     const img=images[+plan];
-    if(city)S.Builder.fallback(ctx,cam,city);
+    if(city?.geo)S.Relief.fallback(ctx,cam,city);
+    else if(city)S.Builder.fallback(ctx,cam,city);
     else if(img.naturalWidth)ctx.drawImage(img,x-1280*s,y-1280*s*2160/2720,2560*s,2560*s*2160/2720);
     for(const p of drones){
       const [u,v]=point(p);
@@ -470,7 +491,7 @@ function setup(onPick,onView){
     const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;
     if(Math.hypot(dx,dy)<4)return;
     if(drag.pan){
-      const a=drag.cam.unproject(drag.x,drag.y),b=drag.cam.unproject(e.offsetX,e.offsetY);
+      const a=drag.cam.plane(drag.x,drag.y),b=drag.cam.plane(e.offsetX,e.offsetY);
       cx=clamp(drag.cx+a[0]-b[0],0,1000);cy=clamp(drag.cy+a[1]-b[1],0,1000);
     }else{
       yaw=drag.yaw+dx*.006;pitch=clamp(drag.pitch+dy*.004,.24,1.52);

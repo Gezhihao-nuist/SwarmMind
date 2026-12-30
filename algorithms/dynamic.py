@@ -4,7 +4,7 @@ from functools import lru_cache
 from math import isqrt
 
 SCHEMA = 'swarmmind.dynamic/1'
-GRID = {500: 3, 1000: 5, 2000: 8}
+GRID = {500: 3, 1000: 5, 2000: 8, 5000: 12}
 DURATION = {'storm': 180, 'flood': 180, 'outage': 90}
 ACCESS = 115**2
 RELAY = 305**2
@@ -15,7 +15,7 @@ def validate(c):
     def integer(v, lo, hi):
         return type(v) is int and lo <= v <= hi
     if (not isinstance(c, dict) or set(c) != {'size_m','users','fixed_pct','seed','events'}
-            or not integer(c['size_m'], 500, 2000) or c['size_m'] not in GRID
+            or not integer(c['size_m'], 500, 5000) or c['size_m'] not in GRID
             or not integer(c['users'], 1, 480) or not integer(c['fixed_pct'], 0, 100)
             or not integer(c['seed'], 1, 999999) or not isinstance(c['events'], list)
             or len(c['events']) > 24):
@@ -158,8 +158,12 @@ def routes(drones, off, size, radio=None):
     queue = [(0, getattr(radio,'gateway',(size//2, size//2)))]
     for node, a in queue:
         limit = RELAY if radio is None else radio.relay[bool(node)]
+        surface=getattr(radio,'surface',None)
+        if surface:
+            limit=radio.relay[1]
         for j, b in enumerate(drones):
-            if parent[j] < 0 and j+1 not in off and dist2(a, b) <= limit:
+            if (parent[j] < 0 and j+1 not in off and dist2(a,b)<=limit
+                    and (not surface or surface.relay(a,b,node,limit))):
                 parent[j] = node
                 queue.append((j+1, b))
     return parent
@@ -235,11 +239,20 @@ def move(drones, people, fixed, parent, w, size, radio=None):
             if q == drones[j]:
                 continue
             trial[j] = q
+            if getattr(radio,'surface',None):
+                def keep(i):
+                    node=parent[i]
+                    return radio.surface.relay(trial[node-1] if node else radio.gateway,trial[i],node,radio.relay[1])
+                if not keep(j) or any(not keep(i) for i,v in enumerate(parent) if v==j+1):
+                    trial[j]=drones[j]
+                continue
             check = routes(trial, w['off'], size, radio)
             if any(a >= 0 > b for a, b in zip(after, check)):
                 trial[j] = drones[j]
             else:
                 after = check
+        if getattr(radio,'surface',None):
+            after=routes(trial,w['off'],size,radio)
         candidate = trial
     delta = sum(isqrt(100*dist2(a,b)) for a, b in zip(candidate, drones))
     drones[:] = candidate

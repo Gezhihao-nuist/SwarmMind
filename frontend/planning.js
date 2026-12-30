@@ -85,6 +85,7 @@ function parcels(c){
      const offset=(w===2?31:28)*sign;
      const p=[round(x+(u-x)*l-offset*sin(a)),round(y+(v-y)*l+offset*cos(a)),(round(a*180/PI)+360)%360];
      if(p[0]<25||p[1]<25||p[0]>975||p[1]>975||c.terrain==='valley'&&abs(p[0]-450)<65)continue;
+     if(c.geo&&c.geo.buildings.some(([a,b,u,v])=>p[0]>a-25&&p[0]<u+25&&p[1]>b-25&&p[1]<v+25))continue;
      if(clear(p)&&safe(p,c.streets))plots.push(p);
    }
  }

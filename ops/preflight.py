@@ -50,7 +50,10 @@ def main():
         raise ValueError('W10 city mismatch')
     if mission.execute(read('examples/bay.json')['request'])!=read('evidence/W11/bay.json'):
         raise ValueError("W11 free streets mismatch")
-    print("PASS: W11 free streets, W10 city, W09 unified entry and paired mission, W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
+    req=read('examples/wenchuan.json')['request']
+    if mission.execute(req)!=read('evidence/W12/wenchuan.json'):
+        raise ValueError("W12 terrain mismatch")
+    print("PASS: W12 terrain, W11 free streets, W10 city, W09 unified entry and paired mission, W08 dynamic pair, W04 default, W05 aggregate + 32 records, W07 model + 3 replays. No browser or other OS checked.")
 
 if __name__=="__main__":
     main()

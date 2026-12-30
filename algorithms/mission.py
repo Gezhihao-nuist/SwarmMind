@@ -3,6 +3,7 @@ from math import floor
 import json
 from pathlib import Path
 from . import dynamic as D, city
+from .terrain import Surface
 from .radio import Band, DEFAULT_RADIO
 
 SCHEMA = 'swarmmind.mission/1'
@@ -28,6 +29,10 @@ class Radio:
             return floor(10**((b.tx-b.floor-b.loss1-gate)/10))
         self.radius = budget(self.access,24)-self.dz**2
         self.relay = [budget(self.back,23)-(8 if urban else 16)**2,budget(self.back,23)]
+        geo=request.get('city',{}).get('geo')
+        self.surface=Surface(geo) if geo else None
+        if geo:
+            self.fraction=1
         self.grid = [[] for _ in range(100)]
         self.cell = self.size//10
         self.free=urban and "streets" in request["city"]
@@ -35,6 +40,8 @@ class Radio:
         scale = self.size/1000
         for x,y,u,v,h in (city.blocks(request['city']) if urban else BLOCKS):
             box=((x-u)*scale,(x+u)*scale,(y-v)*scale,(y+v)*scale,(h-1.5)/self.dz)
+            if geo:
+                box=(*box[:4],self.surface.at(x*scale,y*scale)+h)
             for j in range(max(0,int((y-v)//100)),min(9,int((y+v)//100))+1):
                 for i in range(max(0,int((x-u)//100)),min(9,int((x+u)//100))+1):
                     self.grid[j*10+i].append(box)
@@ -47,6 +54,11 @@ class Radio:
             # All people are on a road. The other coordinate can still cross blocks.
             if (dx == 0 and x%self.cell==0) or (dy == 0 and y%self.cell==0):
                 return False
+        if self.surface:
+            z0=self.surface.at(x,y)+1.5
+            z1=self.surface.at(*q)+112
+            if self.surface.blocked(p,q,z0,z1):
+                return True
         # Slab intersection from the receiver towards an elevated aircraft.
         # Restrict the search to cells below the tallest roof.
         d = self.cell
@@ -55,6 +67,14 @@ class Radio:
             for i in range(int(min(x,u)//d),min(9,int(max(x,u)//d))+1):
                 for a,b,c,e,t in self.grid[j*10+i]:
                     low = 0.
+                    if self.surface:
+                        if t<min(z0,z1):
+                            continue
+                        if z1>=z0:
+                            t=1 if z1==z0 else min(1,(t-z0)/(z1-z0))
+                        else:
+                            low=max(0,(t-z0)/(z1-z0))
+                            t=1
                     if dx:
                         m,n=(a-x)/dx,(b-x)/dx
                         low=max(low,min(m,n))
@@ -72,6 +92,8 @@ class Radio:
         return False
 
     def cost(self,p,q,r):
+        if self.surface:
+            r+=(self.surface.at(*q)+112-self.surface.at(*p)-1.5)**2-self.dz**2
         if r > self.radius:
             return r
         key = (p[0],p[1],q[0],q[1])
@@ -84,6 +106,30 @@ class Radio:
         return r
 
     def associate(self,p,drones,parent,old,pending,best,r,prev):
+        if self.surface:
+            if not best or r>self.radius+self.dz**2:
+                return 0,0,None
+            nearest=drones[best-1]
+            best,r=0,D.INF
+            for j,a in enumerate(drones):
+                if parent[j]<0:
+                    continue
+                z=D.dist2(p,a)
+                if z<=min(r,self.radius)+self.dz**2:
+                    z=self.cost(p,a,z)
+                    if z<r and z<=self.radius:
+                        best,r=j+1,z
+            self.blocked+=int(self.cache.get((*p,*nearest),False))
+            if not best:
+                return 0,0,None
+            if old and old!=best and prev<=self.radius+self.dz**2:
+                prev=self.cost(p,drones[old-1],prev)
+                if prev<=self.radius:
+                    if r+1600>prev:
+                        best,r=old,prev
+                    elif pending!=best:
+                        return old,best,self.margin(prev)
+            return best,0,self.margin(r)
         if r > self.radius:
             return 0,0,None
         if self.cost(p,drones[best-1],r)>r:

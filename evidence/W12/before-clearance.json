@@ -1,0 +1,306 @@
+{
+  "original": {
+    "hold": {
+      "served_s": 81708,
+      "fixed_s": 24000,
+      "max_gap_s": 600,
+      "handoffs": 688,
+      "distance_dm": 0,
+      "connectedAtStart": 139,
+      "servedAtStart": 136,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 4,
+          "kind": 0,
+          "start": [
+            1143,
+            3420
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        }
+      ]
+    },
+    "adaptive": {
+      "served_s": 82728,
+      "fixed_s": 24000,
+      "max_gap_s": 600,
+      "handoffs": 512,
+      "distance_dm": 192073,
+      "connectedAtStart": 139,
+      "servedAtStart": 136,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 4,
+          "kind": 0,
+          "start": [
+            1143,
+            3420
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        }
+      ]
+    }
+  },
+  "level": {
+    "hold": {
+      "served_s": 80110,
+      "fixed_s": 22800,
+      "max_gap_s": 600,
+      "handoffs": 879,
+      "distance_dm": 0,
+      "connectedAtStart": 144,
+      "servedAtStart": 126,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 4,
+          "kind": 0,
+          "start": [
+            1143,
+            3420
+          ]
+        },
+        {
+          "id": 6,
+          "kind": 0,
+          "start": [
+            4041,
+            1747
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        },
+        {
+          "id": 32,
+          "kind": 0,
+          "start": [
+            4051,
+            1740
+          ]
+        }
+      ]
+    },
+    "adaptive": {
+      "served_s": 83062,
+      "fixed_s": 24518,
+      "max_gap_s": 600,
+      "handoffs": 543,
+      "distance_dm": 194451,
+      "connectedAtStart": 144,
+      "servedAtStart": 126,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        }
+      ]
+    }
+  },
+  "noImportedBuildings": {
+    "hold": {
+      "served_s": 83636,
+      "fixed_s": 24000,
+      "max_gap_s": 600,
+      "handoffs": 372,
+      "distance_dm": 0,
+      "connectedAtStart": 139,
+      "servedAtStart": 136,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 4,
+          "kind": 0,
+          "start": [
+            1143,
+            3420
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        }
+      ]
+    },
+    "adaptive": {
+      "served_s": 83768,
+      "fixed_s": 24000,
+      "max_gap_s": 600,
+      "handoffs": 346,
+      "distance_dm": 160347,
+      "connectedAtStart": 139,
+      "servedAtStart": 136,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 4,
+          "kind": 0,
+          "start": [
+            1143,
+            3420
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        }
+      ]
+    }
+  },
+  "levelNoImportedBuildings": {
+    "hold": {
+      "served_s": 82234,
+      "fixed_s": 22800,
+      "max_gap_s": 600,
+      "handoffs": 544,
+      "distance_dm": 0,
+      "connectedAtStart": 144,
+      "servedAtStart": 126,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 4,
+          "kind": 0,
+          "start": [
+            1143,
+            3420
+          ]
+        },
+        {
+          "id": 6,
+          "kind": 0,
+          "start": [
+            4041,
+            1747
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        },
+        {
+          "id": 32,
+          "kind": 0,
+          "start": [
+            4051,
+            1740
+          ]
+        }
+      ]
+    },
+    "adaptive": {
+      "served_s": 84232,
+      "fixed_s": 24518,
+      "max_gap_s": 600,
+      "handoffs": 389,
+      "distance_dm": 172739,
+      "connectedAtStart": 144,
+      "servedAtStart": 126,
+      "neverServed": [
+        {
+          "id": 1,
+          "kind": 0,
+          "start": [
+            1201,
+            3355
+          ]
+        },
+        {
+          "id": 12,
+          "kind": 0,
+          "start": [
+            1200,
+            3356
+          ]
+        }
+      ]
+    }
+  }
+}

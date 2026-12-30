@@ -110,3 +110,11 @@ POST /api/v1/mission 和 --mission 延用原请求并添加 city。city 包含 n
 ### W11 自由街道布局
 
 保留 city/1 草图和 mission/2 实验容器。city 使用 name、terrain、gateway、closure 与 streets、lots 六项。与 W10 的 roads、zones 互斥。streets 最多 1200 段，每段 [x,y,u,v,w]，坐标为 0 至 1000 的整数，宽度类别 w 为 1 或 2。编辑器切分交叉口，节点以相同端点为准。closure 为街段下标或 null。lots 最多 700 块，每块 [中心 x,中心 y,整数角度 0…359,用地编码]，遵循原用途表。网关保持 W10 的 121 个站位。服务端按传入端点求路，不根据投影视觉交叉自动补节点。样例 examples/streets.json。
+
+## W12 选区快照
+
+沿用 city/1 草图、mission/2 请求及本机复算。街道城市可附下列 geo 对象，仅搭配 terrain=plain（禁用虚构水域）。示意省略其余样点，完整数据由地形入口保存。
+```json
+{"lonE6":103590400,"latE6":31477000,"size":5000,"source":"terrarium-13","stamp":"2026-12-30","layout":"osm","heights":[1300,1304],"buildings":[],"water":[]}
+```
+中心 WGS84 微度整数，东经 72–136、北纬 3–55 的浏览矩形，非行政边界。size 必须等于 size_m，500/1000/2000/5000 米对应 17/33/65/129 阶方阵，西北起行优先、向东向南，整数米 [-11000,9000]。新增 5000 米的机群 12×12。layout 为 osm（初始道路简化自 OSM）、model（演练道路）或 empty（自行建设）。buildings 最多 900 个 [西,北,东,南,高度米,有高度标签0或1] 包络，water 最多 1000 个 [x,y,u,v,示意宽度米]，水平坐标沿用 0..1000。stamp 为采集日期，非地物更新日期。保留旧版无 geo 的解释。

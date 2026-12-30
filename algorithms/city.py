@@ -90,6 +90,8 @@ class Scene:
         if isinstance(c,dict) and 'streets' in c:
             validate(c)
             D.validate(base)
+            if 'geo' in c and c['geo']['size']!=base['size_m']:
+                raise ValueError('terrain scale')
             return streets.Scene(c,base,WEIGHTS)
         return super().__new__(cls)
 

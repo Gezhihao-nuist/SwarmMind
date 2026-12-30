@@ -1,3 +1,7 @@
+# W12 · 选区运维
+
+[数据来源与故障处理](../docs/TERRAIN.md)。本机模式仍绑定回环地址。自检额外复算 144 人的汶川样例，请等待结果。外部数据服务不可用时使用内置样本或上次导出的城市，勿用平地代替缺失的地形。回退前另存草图，关闭当前服务，打开同级 SwarmMind-W11-备份 内的启动页。W11 不识别带 geo 字段的文件。下方历史步骤仅供对应版本参考。
+
 # W11 · 本地交付
 
 双击启动.html。服务模式可用 python3 -m backend.app --open。离线包先用 python3 -B ops/preflight.py 核对完整性与仿真结果。完整回归使用 python3 -B ops/verify.py --require-node --ui，需 Node 和可选的 @napi-rs/canvas。Windows 用 py -3 替换 python3。服务只监听回环地址。自动暂存与旧版分开。回退前先下载草图，保留新版目录，再将旁边的 SwarmMind-W10-备份 改回 SwarmMind。旧版不能导入带 streets 和 lots 的新地图。本地仓库和完整发布包含私人历史资料，不能直接公开。

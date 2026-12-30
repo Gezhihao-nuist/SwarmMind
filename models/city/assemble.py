@@ -44,12 +44,24 @@ def place(group,key,x=0,y=0,angle=0):
     obj.rotation_euler.z=-angle
     return obj
 
-if city['terrain']!='harbor':
+geo=city.get('geo')
+if geo:
+    if raw.get('request',raw).get('size_m')!=geo['size']:
+        raise ValueError('terrain scale mismatch')
+    from models.city.terrain_mesh import build
+    altitude,scale_z=build(city,meshes,place)
+    for x,y,a,k in city['lots']:
+        z=.95 if k=='b' else .73 if k=='t' else .55
+        obj=place('演练地块',k+str((x+y)%3),x,y,a*pi/180)
+        obj.location.z=altitude(x,y)
+        obj.scale=(.42,.42,z*scale_z)
+if not geo and city['terrain']!='harbor':
     land=load(ROOT/'models/valley/RiverValley.blend',{'01','02'} if city['terrain']=='valley' else {'01'})
     meshes.update(land)
     for name in land:
         place('地形',name)
-place('地形',city['terrain'])
+if not geo:
+    place('地形',city['terrain'])
 nodes=set()
 for i in city.get('roads',[]):
     a,b=edge(i)
@@ -66,7 +78,7 @@ for n in sorted(nodes):
 for i,k in enumerate(city.get('zones','')):
     if k!='.':
         place('街区',k+str(i%3),i%10*100+50,i//10*100+50)
-if 'streets' in city:
+if 'streets' in city and not geo:
     nodes={}
     for i,(x,y,u,v,w) in enumerate(city['streets']):
         a=atan2(v-y,u-x)
@@ -157,7 +169,11 @@ if 'streets' in city:
             face.material_index=color
         meshes['Boulevard']=deco
         place('绿化和街灯','Boulevard')
-place('通信','gateway',*xy(city['gateway']))
+tower=place('通信','gateway',*xy(city['gateway']))
+if geo:
+    tower.location.z=altitude(*xy(city['gateway']))
+    tower.scale.z=scale_z
+    sc['attribution']='Mapzen / USGS / NOAA; © OpenStreetMap contributors (ODbL). See docs/TERRAIN.md'
 sc['city_name']=city['name']
 sc['layout_json']=json.dumps(city,ensure_ascii=False)
 
@@ -176,10 +192,10 @@ cam=bpy.data.objects.new('Overview',bpy.data.cameras.new('Axonometric'))
 sc.collection.objects.link(cam)
 sc.camera=cam
 cam.data.type='ORTHO'
-cam.data.ortho_scale=1520 if city.get("streets") else 1610
+cam.data.ortho_scale=1910 if geo else 1520 if city.get("streets") else 1610
 cam.data.clip_end=10000
 yaw,pitch=-.54,.70
-target=Vector((500,-500,12))
+target=Vector((500,-500,-30 if geo else 12))
 cam.location=target+Vector((sin(yaw)*cos(pitch),-cos(yaw)*cos(pitch),sin(pitch)))*3500
 cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES'

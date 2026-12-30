@@ -1,0 +1,21 @@
+汶川 · 岷江河谷 5000 602 rows matched {
+  served_s: 13854,
+  fixed_s: 4200,
+  max_gap_s: 46,
+  handoffs: 68,
+  distance_dm: 109723
+}
+南京 · 紫金山 2000 602 rows matched {
+  served_s: 14400,
+  fixed_s: 4200,
+  max_gap_s: 0,
+  handoffs: 69,
+  distance_dm: 22957
+}
+重庆 · 渝中 2000 602 rows matched {
+  served_s: 13916,
+  fixed_s: 4200,
+  max_gap_s: 48,
+  handoffs: 80,
+  distance_dm: 82904
+}

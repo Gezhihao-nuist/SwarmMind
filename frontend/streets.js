@@ -22,7 +22,11 @@ function validate(c){
  const int=(x,n,m)=>Number.isInteger(x)&&x>=n&&x<=m;
  const s=c.streets,l=c.lots,seen=new Set();
  const fail=()=>{throw Error('街道或地块数据无效，限 1200 段道路、700 块用地');};
- if(Object.keys(c).sort().join()!=='closure,gateway,lots,name,streets,terrain'||
+ if(Object.hasOwn(c,'geo')){
+   S.Terrain.validate(c.geo);
+   if(c.terrain!=='plain')fail();
+ }
+ if(Object.keys(c).filter(k=>k!=='geo').sort().join()!=='closure,gateway,lots,name,streets,terrain'||
     !Array.isArray(s)||s.length>1200||!Array.isArray(l)||l.length>700||
     !(c.closure===null||int(c.closure,0,s.length-1)))fail();
  S.City.validate({name:c.name,terrain:c.terrain,gateway:c.gateway,zones:'.'.repeat(100),roads:[],closure:null});
@@ -41,7 +45,7 @@ function validate(c){
 const model=([x,y,a,k])=>k+(x+y)%3;
 const height=k=>k==='b'?.95:k==='t'?.73:.55;
 function blocks(c){
- const out=[];
+ const out=(c.geo?.buildings||[]).map(([a,b,x,y,h])=>[(a+x)/2,(b+y)/2,(x-a)/2,(y-b)/2,h]);
  for(const r of c.lots){
    const [x,y,a,k]=r,u=cos(a*PI/180)*.42,v=sin(a*PI/180)*.42;
    for(const [dx,dy,w,d,h] of S.cityBoxes[model(r)])
@@ -96,7 +100,8 @@ function graph(c,cut=null){
 }
 class Scene{
  constructor(c,base){
-   validate(c);this.c=base;this.size=base.size_m;this.normal=graph(c);this.cut=closure(c);this.closed=graph(c,this.cut);
+   validate(c);if(c.geo&&base.size_m!==c.geo.size)throw Error('地形尺度不匹配');
+   this.c=base;this.size=base.size_m;this.normal=graph(c);this.cut=closure(c);this.closed=graph(c,this.cut);
    const err=S.City.problem(this.normal);if(err)throw Error(err);
    this.fixed=floor(base.users*base.fixed_pct/100);
    this.arrived=Array(base.users).fill(false);this.kinds=[];this.people=[];

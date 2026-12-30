@@ -1,7 +1,7 @@
 """Canonical, already noded streets. One unit is 1/1000 of the map side."""
 from heapq import heappush, heappop
 from math import floor, sin, cos, radians, sqrt
-from . import dynamic as D
+from . import dynamic as D, terrain
 
 
 def integer(x,lo,hi):
@@ -9,7 +9,11 @@ def integer(x,lo,hi):
 
 
 def validate(c):
-    if set(c)!={'name','terrain','gateway','closure','streets','lots'}:
+    if 'geo' in c:
+        terrain.validate(c['geo'])
+        if c.get('terrain')!='plain':
+            raise ValueError('terrain preset')
+    if set(c)-{'geo'}!={'name','terrain','gateway','closure','streets','lots'}:
         raise ValueError('street fields')
     s,l,cid=c['streets'],c['lots'],c['closure']
     if not (isinstance(s,list) and len(s)<=1200 and isinstance(l,list) and len(l)<=700
@@ -38,7 +42,7 @@ def validate(c):
 
 def blocks(c,kit):
     # Axis-aligned bounding envelopes of the rotated Blender solids.
-    out=[]
+    out=[[(a+x)/2,(b+y)/2,(x-a)/2,(y-b)/2,h] for a,b,x,y,h,_ in c.get("geo",{}).get("buildings",[])]
     for x,y,a,k in c['lots']:
         u,v=cos(radians(a))*.42,sin(radians(a))*.42
         for dx,dy,w,d,h in kit[k+str((x+y)%3)]:

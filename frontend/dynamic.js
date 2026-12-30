@@ -1,7 +1,7 @@
 // Offline mirror of algorithms/dynamic.py. Simulation time and coordinates are integers.
 (() => {
   'use strict';
-  const SCHEMA = 'swarmmind.dynamic/1', GRID = {500:3, 1000:5, 2000:8};
+  const SCHEMA = 'swarmmind.dynamic/1', GRID = {500:3, 1000:5, 2000:8, 5000:12};
   const DURATION = {storm:180, flood:180, outage:90};
   const ACCESS = 115**2, RELAY = 305**2, INF = 1e8;
   const floor = Math.floor;
@@ -9,7 +9,7 @@
     const keys = (o, fields) => o && typeof o === 'object' && !Array.isArray(o)
       && Object.keys(o).sort().join(' ') === fields && Object.keys(o).length === fields.split(' ').length;
     const int = (v, a, b) => Number.isInteger(v) && a <= v && v <= b;
-    if (!keys(c,'events fixed_pct seed size_m users') || !int(c.size_m,500,2000) || !GRID[c.size_m]
+    if (!keys(c,'events fixed_pct seed size_m users') || !int(c.size_m,500,5000) || !GRID[c.size_m]
         || !int(c.users,1,480) || !int(c.fixed_pct,0,100) || !int(c.seed,1,999999)
         || !Array.isArray(c.events) || c.events.length > 24) throw Error('场景参数不符合范围');
     for (const e of c.events) {
@@ -109,9 +109,10 @@
   function routes(drones,off,size,radio) {
     const parent=Array(drones.length).fill(-1), queue=[[0,radio?.gateway||[size/2,size/2]]];
     for (const [node,a] of queue) {
-      const limit=radio?radio.relay[+!!node]:RELAY;
+      const limit=radio?radio.relay[radio.surface?1:+!!node]:RELAY;
       for (let i=0;i<drones.length;i++) {
-        if (parent[i]<0 && !off.includes(i+1) && dist2(a,drones[i])<=limit) {
+        if (parent[i]<0 && !off.includes(i+1) && dist2(a,drones[i])<=limit &&
+            (!radio?.surface||radio.surface.relay(a,drones[i],node,limit))) {
           parent[i]=node;
           queue.push([i+1,drones[i]]);
         }
@@ -171,10 +172,16 @@
       candidate.forEach((q,j)=>{
         if (q===drones[j]) return;
         trial[j]=q;
+        if(radio?.surface){
+          const keep=i=>radio.surface.relay(parent[i]?trial[parent[i]-1]:radio.gateway,trial[i],parent[i],radio.relay[1]);
+          if(!keep(j)||parent.some((v,i)=>v===j+1&&!keep(i)))trial[j]=drones[j];
+          return;
+        }
         const check=routes(trial,w.off,size,radio);
         if (breaks(after,check)) trial[j]=drones[j];
         else after=check;
       });
+      if(radio?.surface)after=routes(trial,w.off,size,radio);
       candidate=trial;
     }
     let delta=0;

@@ -72,3 +72,7 @@ W02 引入 reset / step 固定步长。每步先冻结状态，再对每一架�
 ## 0.8 动态救援　W08 至 W12 首轮联调
 
 dynamic.html 由 dynamic-ui.js 管理可编辑请求、回放和下载，dynamic-map.js 只绘图与拾取。dynamic.js 本地执行同一请求的两套策略，共享人员与事件帧。algorithms/dynamic.py 为另一实现，backend/app.py 仅暴露白名单静态资源和显式复算。CLI 可校验完整导出。缓存仅包含由目标路口与封桥状态确定的最短路距离。详见 docs/动态救援.md。
+
+## W12 真实地形
+
+atlas.js 负责选区交互、取消与资源时限。geodata.js 负责坐标、解码、简化和演练地块。terrain.js 与 algorithms/terrain.py 共用同一快照契约。relief.js 和 valley-renderer.js 用局部坐标绘制地表、贴地道路、建筑、车辆及空中链路，兼容模式使用平面高程着色。Builder 的历史、暂存、设置、导入和 Mission 复算继续复用。原城市数据不含 geo 时使用旧传播和渲染逻辑。详见 [真实地形](docs/TERRAIN.md)。

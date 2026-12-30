@@ -136,6 +136,14 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
   function refresh(){
     const c=req.city,g=C.graph(c);
     $('cityName').textContent=c.name;
+    const geo=c.geo;
+    $('geoInfo').hidden=!geo;
+    if(geo){
+      const t=S.Terrain.view(geo);
+      const line=geo.layout==='osm'?'OSM 路网':geo.layout==='model'?'模拟路网':'自建路网';
+      $('geoInfo').textContent='高程 '+t.low+' – '+t.high+' m · '+line+'\n'+geo.buildings.length+' 栋简模 · 人群与安置点模拟\nMapzen · © OpenStreetMap 贡献者';
+      $('geoInfo').title='中心 '+geo.lonE6/1e6+', '+geo.latE6/1e6+' · Mapzen / USGS / NOAA · © OpenStreetMap 贡献者 · '+geo.buildings.filter(r=>r[5]).length+' 栋带高度标签，其他楼高估算';
+    }
     $('cityLife').hidden=!c.streets;
     $('streetBar').hidden=tool!=='road'||!c.streets;
     if(c.streets){
@@ -307,7 +315,8 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
     $('starting').value='full';
     $('risk').setAttribute('aria-pressed','false');
     stopGrowing();
-    $('atlas').close();commit({...req,city:c},true);diagnose();choose(c.streets.length?'view':'road');
+    const base=req.city.geo?resize(req,1000):req;
+    $('atlas').close();commit({...base,city:c},true);diagnose();choose(c.streets.length?'view':'road');
   }
   function cards(){
     for(const [kind,label,caption] of [['harbor','晴湾新城','滨海商务区'],['valley','双桥河谷','跨河疏散'],['plain','林间小镇','分散居住'],['blank','空白用地','从第一条路开始']]){
@@ -327,7 +336,7 @@ function init({initial,draw,fit,notice,icon,save,launch,resize,valid}){
   $('importCity').onclick=()=>{$('atlas').close();$('file').click();};
   $('saveCity').onclick=()=>save(req);
   $('buildConfig').onclick=()=>{
-    $('newName').value=req.city.name;$('newSize').value=req.size_m;
+    $('newSize').disabled=!!req.city.geo;$('newName').value=req.city.name;$('newSize').value=req.size_m;
     $('newUsers').value=req.users;$('newFixed').value=req.fixed_pct;$('citySettings').showModal();
   };
   $('configClose').onclick=()=>$('citySettings').close();

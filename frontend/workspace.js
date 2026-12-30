@@ -93,6 +93,8 @@ function configure(request,mode,keep=false,verify=null){
   const fromEditor=builder?.active&&request===builder.request;
   builder?.leave();
   $('overlay').style.cursor='grab';
+  const geo=request.city?.geo;
+  text('geoSource',geo?('高程 · Mapzen / USGS / NOAA，采集于 '+geo.stamp+'。'+(geo.layout==='osm'?'初始路网简化自 © OpenStreetMap 贡献者。':'自建或模拟路网。')+'人群与事件为模拟。山体阻断回传，遮挡接入时加算 12 dB。'):'当前为模拟地图。');
   text('scenarioName',request.city?.name||'河谷镇震后救援');
   text('altitude',request.city?'112':'68');$('evacStat').hidden=!request.city;
   c=request;sim=result;preset=mode;
@@ -113,8 +115,13 @@ function configure(request,mode,keep=false,verify=null){
   makeEvents();
   if(!keep){open('');if(!fromEditor)map.fit();}else update();
 }
-function reset(){policy='adaptive';configure({...defaults,...(c?.city?{city:c.city,access_dbm:14}:{}),events:plan(1000,2026,'sample')},'sample');}
+function reset(){
+  const size=c?.city?.geo?.size||1000;
+  policy='adaptive';configure({...defaults,...(c?.city?{city:c.city,access_dbm:14}:{}),size_m:size,
+    ...(c?.city?.geo?{access_dbm:20,backhaul_dbm:30}:{}),events:plan(size,2026,'sample')},'sample');
+}
 function settings(){
+  $('range').disabled=!!c.city?.geo;
   for(const [id,key] of Object.entries({range:'size_m',users:'users',seed:'seed',fixed:'fixed_pct',access:'access_dbm',back:'backhaul_dbm'}))$(id).value=String(c[key]);
   $('preset').value=preset;mix();
 }
@@ -215,6 +222,10 @@ function inspect(){
   const p=user?f.people[i]:a.drones[i],down=f.w.off.includes(i+1);
   text('identity',user?pid(i+1)+' · '+labels[sim.kinds[i]]:uid(i+1)+' · 无人机');
   const values=[['平面坐标',p.join(', ')+' m'],['高度',user?'1.5 m':c.city?'112 m':'68 m']];
+  if(c.city?.geo){
+    const z=sim.radio.surface.at(...p);
+    values.push(['地表高程',z+' m'],['绝对高度',(z+(user?1.5:112))+' m']);
+  }
   let v=user?a.via[i]:i+1;
   if(user){
     values.push(['通信状态',v?'已接入':('失联 '+a.gap[i]+' s')],['接入余量',v?a.margins[i].toFixed(1)+' dB':'—']);
@@ -351,13 +362,14 @@ $('verify').onclick=async()=>{
   }catch{notice('无法连接本机仿真服务');}
   finally{$('verify').disabled=false;text('verify','后台复算');}
 };
-text('version','SwarmMind 0.11.0-rc.1 · 合成场景');
+text('version','SwarmMind 0.12.0-rc.1 · 应急通信演练');
 builder=Swarm.Builder.init({
   initial:{...defaults,access_dbm:14,city:Swarm.Planning.template('harbor'),events:plan(1000,2026,'sample')},
   draw,notice,icon,fit:()=>map.fit(),
   valid(req){
     const {city,access_dbm,backhaul_dbm,...base}=req;
     Swarm.City.validate(city);D.validate(base);
+    if(city.geo&&city.geo.size!==base.size_m)throw Error('选区边长与地形快照不一致');
     if(!Number.isInteger(access_dbm)||access_dbm<5||access_dbm>20||!Number.isInteger(backhaul_dbm)||backhaul_dbm<15||backhaul_dbm>30)throw Error('城市通信参数无效');
   },
   resize(req,size){return size===req.size_m?req:{...req,size_m:size,events:plan(size,req.seed,'sample')};},
@@ -368,5 +380,11 @@ builder=Swarm.Builder.init({
   }
 });
 $('editCity').onclick=()=>{play(false);open('');builder.enter(c);};
+Swarm.Atlas.init(city=>{
+  const size=city.geo.size;
+  builder.importDraft({...defaults,city,size_m:size,users:size===500?72:144,access_dbm:20,backhaul_dbm:30,events:plan(size,2026,'sample')});
+  map.plan(false);map.fit();
+  notice(city.geo.layout==='osm'?'地形与简化路网已载入 · 人群和安置点为模拟':city.geo.layout==='model'?'已载入地形 · 当前使用模拟道路':'已载入地形 · 请铺路并设置住宅和安置点');
+});
 builder.enter();window.addEventListener('resize',update);requestAnimationFrame(tick);
 })();

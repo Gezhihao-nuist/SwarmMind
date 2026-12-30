@@ -1,0 +1,90 @@
+{
+  "original": {
+    "hold": {
+      "served_s": 83638,
+      "fixed_s": 25800,
+      "max_gap_s": 46,
+      "handoffs": 507,
+      "distance_dm": 0,
+      "connectedAtStart": 139,
+      "servedAtStart": 144,
+      "neverServed": []
+    },
+    "adaptive": {
+      "served_s": 84748,
+      "fixed_s": 25800,
+      "max_gap_s": 40,
+      "handoffs": 407,
+      "distance_dm": 182908,
+      "connectedAtStart": 139,
+      "servedAtStart": 144,
+      "neverServed": []
+    }
+  },
+  "level": {
+    "hold": {
+      "served_s": 83356,
+      "fixed_s": 25800,
+      "max_gap_s": 64,
+      "handoffs": 614,
+      "distance_dm": 0,
+      "connectedAtStart": 144,
+      "servedAtStart": 144,
+      "neverServed": []
+    },
+    "adaptive": {
+      "served_s": 84516,
+      "fixed_s": 25800,
+      "max_gap_s": 36,
+      "handoffs": 402,
+      "distance_dm": 185733,
+      "connectedAtStart": 144,
+      "servedAtStart": 144,
+      "neverServed": []
+    }
+  },
+  "noImportedBuildings": {
+    "hold": {
+      "served_s": 86400,
+      "fixed_s": 25800,
+      "max_gap_s": 0,
+      "handoffs": 327,
+      "distance_dm": 0,
+      "connectedAtStart": 139,
+      "servedAtStart": 144,
+      "neverServed": []
+    },
+    "adaptive": {
+      "served_s": 86400,
+      "fixed_s": 25800,
+      "max_gap_s": 0,
+      "handoffs": 310,
+      "distance_dm": 159150,
+      "connectedAtStart": 139,
+      "servedAtStart": 144,
+      "neverServed": []
+    }
+  },
+  "levelNoImportedBuildings": {
+    "hold": {
+      "served_s": 86400,
+      "fixed_s": 25800,
+      "max_gap_s": 0,
+      "handoffs": 397,
+      "distance_dm": 0,
+      "connectedAtStart": 144,
+      "servedAtStart": 144,
+      "neverServed": []
+    },
+    "adaptive": {
+      "served_s": 86400,
+      "fixed_s": 25800,
+      "max_gap_s": 0,
+      "handoffs": 298,
+      "distance_dm": 161836,
+      "connectedAtStart": 144,
+      "servedAtStart": 144,
+      "neverServed": []
+    }
+  }
+}
