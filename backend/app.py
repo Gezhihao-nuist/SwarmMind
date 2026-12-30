@@ -24,7 +24,7 @@ class LocalServer(ThreadingMixIn, WSGIServer):
         return conn, address
 
 
-VERSION = "0.13.0-rc.1"
+VERSION = "0.13.0-rc.2"
 MAX_BODY = 2_000_000
 STATIC = {path: ROOT/"启动.html" for path in
           ("/", "/dynamic.html", "/rescue.html", "/lab.html", "/demo.html", "/index.html")}

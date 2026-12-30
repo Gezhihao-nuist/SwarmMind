@@ -6,6 +6,7 @@ of the public repository. Worktree/index stay untouched. No network writes unles
 """
 from pathlib import Path
 import argparse
+import json
 import hashlib
 import os
 import re
@@ -57,20 +58,45 @@ def tag(i):
     return 'v0.%d.0-rc.1' % i
 
 
+def releases(end):
+    """Order all sealed candidates of each numbered version, retaining older tags."""
+    names = git(ROOT, 'tag', '--list', 'v0.*.0-rc.*').decode().splitlines()
+    for i in range(3, end+1):
+        pattern = re.escape(tag(i)[:-1])+r'([1-9][0-9]*)'
+        numbers = sorted(int(m.group(1)) for name in names if (m := re.fullmatch(pattern, name)))
+        check(numbers and numbers == list(range(1, len(numbers)+1)), 'Missing release tag W%d' % i)
+        for n in numbers:
+            yield i, tag(i)[:-1]+str(n)
+
+
+def metadata(endpoint):
+    return json.loads(sp.check_output(['gh', 'api', endpoint], env=ENV))
+
+
+def ensure_repo():
+    check(metadata('user').get('login') == 'Gezhihao-nuist', 'Wrong GitHub account')
+    repo = metadata('repos/Gezhihao-nuist/SwarmMind')
+    check(repo.get('full_name') == 'Gezhihao-nuist/SwarmMind' and repo.get('private') is False and
+          not repo.get('archived') and not repo.get('fork') and repo.get('permissions', {}).get('push'),
+          'Expected writable owner public repository')
+
+
 def build(dst, end, publish):
     check(dst != ROOT and git(dst, 'remote', 'get-url', 'origin').decode().strip() == URL, 'Wrong destination')
     check(git(dst, 'remote', 'get-url', '--push', '--all', 'origin').decode().strip() == URL, 'Wrong push URL')
-    check(git(dst, 'rev-parse', '--show-toplevel').decode().strip() == str(dst), 'Separate clone required')
+    check(Path(git(dst, 'rev-parse', '--show-toplevel').decode().strip()).resolve() == dst, 'Separate clone required')
     check(end >= 8, 'Expected W08 or newer')
     workflow = git(dst, 'show', BASE+':'+WORKFLOW)
-    targets = {2: V2, 7: BASE}
+    targets = {}
+    parent = V2
+    main_chain = [BASE]
     seen = {}
     blocked = set()
-    for i in range(3, end+1):
-        ref = tag(i)
+    for i, ref in releases(end):
         files = tree(ROOT, ref)
         blocked.update(v for k, (_, v) in files.items() if k in PRIVATE)
-        if i == 7:
+        if ref == tag(7):
+            targets[ref] = parent = BASE
             continue
         src = git(ROOT, 'show', ref+':SHA256SUMS').decode().splitlines()
         source = {l.split('  ', 1)[1]: l.split('  ', 1)[0] for l in src}
@@ -116,7 +142,6 @@ def build(dst, end, publish):
         git(dst, 'update-index', '-z', '--index-info', raw=b''.join(index), extra=env)
         obj = git(dst, 'write-tree', extra=env).decode().strip()
         date = git(ROOT, 'log', '-1', '--format=%aI', ref).decode().strip()
-        parent = targets[i-1]
         branch = 'refs/remotes/origin/versions/'+ref
         remote = git(dst, 'for-each-ref', '--format=%(objectname)', branch, 'refs/tags/'+ref).decode().splitlines()
         if remote:
@@ -127,10 +152,12 @@ def build(dst, end, publish):
         else:
             sha = git(dst, 'commit-tree', obj, '-p', parent, '-m', 'SwarmMind W%02d · %s · simulation, tests and records' % (i, ref),
                       extra={'GIT_AUTHOR_DATE': date, 'GIT_COMMITTER_DATE': date}).decode().strip()
-        targets[i] = sha
+        targets[ref] = parent = sha
+        if i >= 7:
+            main_chain.append(sha)
         print(ref, len(hashes), sha, obj, flush=True)
-    refs = {('refs/tags/'+tag(i)):sha for i, sha in targets.items() if i > 2}
-    refs['refs/heads/main'] = targets[end]
+    refs = {'refs/tags/'+name: sha for name, sha in targets.items()}
+    refs['refs/heads/main'] = parent
     reachable = git(dst, 'rev-list', '--objects', *refs.values())
     for item in blocked | PRIVATE:
         check(item.encode() not in reachable, 'Private data in public tree')
@@ -138,12 +165,14 @@ def build(dst, end, publish):
         git(dst, 'update-ref', 'refs/preview/'+ref[5:], sha)
     print('Excluded', len(blocked), 'distinct private objects. Checked', len(refs), 'references.')
     if publish:
+        ensure_repo()
         before = {r: s for s, r in (x.split() for x in git(dst, 'ls-remote', '--refs', 'origin').decode().splitlines())}
-        check(before['refs/heads/main'] in [targets[i] for i in range(7, end+1)], 'Unexpected main history')
+        check(before['refs/heads/main'] in main_chain, 'Unexpected main history')
         for ref, sha in refs.items():
             if ref.startswith('refs/tags/'):
                 check(before.get(ref, sha) == sha, 'Tag conflict '+ref)
-        git(dst, 'push', '--atomic', '--no-follow-tags', 'origin', *(sha+':'+r for r, sha in refs.items()))
+        git(dst, '-c', 'http.version=HTTP/1.1', '-c', 'http.postBuffer=52428800', '-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential',
+            'push', '--quiet', '--atomic', '--no-follow-tags', 'origin', *(sha+':'+r for r, sha in refs.items()))
         actual = {r: s for s, r in (x.split() for x in git(dst, 'ls-remote', '--refs', 'origin').decode().splitlines())}
         check(all(actual.get(ref) == sha for ref, sha in refs.items()), 'Remote mismatch')
         print('Verified public main and all submitted tags.')

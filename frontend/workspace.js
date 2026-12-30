@@ -368,7 +368,7 @@ $('verify').onclick=async()=>{
   }catch{notice('无法连接本机仿真服务');}
   finally{$('verify').disabled=false;text('verify','后台复算');}
 };
-text('version','SwarmMind 0.13.0-rc.1 · 应急通信演练');
+text('version','SwarmMind 0.13.0-rc.2 · 应急通信演练');
 const atlas=Swarm.Atlas.init((city,opts)=>{
   const {users,uavs,fixed_pct,mode}=opts,size=city.geo.size;
   const actual=mode;

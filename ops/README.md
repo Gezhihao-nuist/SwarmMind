@@ -2,7 +2,7 @@
 
 打开启动.html 或运行 python3 -m backend.app --open。仅回环服务。自检运行 python3 -B ops/preflight.py，含南京地形和双策略复算。完整检查使用 python3 -B ops/verify.py --require-node --ui，需要 Node 和 @napi-rs/canvas。浏览器回归单独执行 ops/browser.py，需要 Playwright 和 Chromium。[数据故障排查](../docs/REGION.md)。
 
-每次封版后单独克隆公开仓库，在完整开发库运行 `python3 -B ops/sync_github.py <公开克隆目录> --through 13`。预演只在独立克隆内写 refs/preview，检查版本清单、私有文件排除及历史可达性。核实目标账户和预演结果，再用同一命令加 --publish 原子更新公开 main 与版本标签。后续版次改为对应编号。禁止向公开库直接推送开发历史或桌面整包。保持线上已有工作流。遇到远端新提交、标签冲突或身份异常时保留所有历史，先核对差异。
+每次封版后先用 GitHub CLI 登录本人账号，单独克隆公开仓库，在完整开发库运行 `python3 -B ops/sync_github.py <公开克隆目录> --through 13`。预演只在独立克隆内写 refs/preview，检查版本清单、私有文件排除及历史可达性。核实目标账户和预演结果，再用同一命令加 --publish 原子更新公开 main 与版本标签。后续版次改为对应编号。同一版本下按 rc.1、rc.2 等顺序保留每个候选版，缺号时停止。禁止向公开库直接推送开发历史或桌面整包。保持线上已有工作流。遇到远端新提交、标签冲突或身份异常时保留所有历史，先核对差异。
 
 W03–W06 的公开快照从 W02 延伸。W07 采用已合并的线上版本，W08 及以后顺序衔接 W07。各版使用同一文件过滤规则和独立校验清单。旧同步命令只作历史记录，不再适用。
 
