@@ -1,0 +1,6 @@
+Playwright 1.62.1 + Chromium 152.0.7977.0
+POST /api/v1/mission HTTP 200
+PASS unified mission, two views, event editing, tracking, JSON, CSV, Python, layout
+Playwright 1.56.1 + Chromium 141.0.7390.0
+POST /api/v1/mission HTTP 200
+PASS unified mission, two views, event editing, tracking, JSON, CSV, Python, layout

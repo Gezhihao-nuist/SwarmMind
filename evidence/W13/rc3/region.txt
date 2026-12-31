@@ -1,0 +1,5 @@
+汶川 · 岷江河谷 17 UAVs 26 people, 602 matched rows
+南京 · 紫金山 7 UAVs 26 people, 602 matched rows
+重庆 · 渝中 13 UAVs 26 people, 602 matched rows
+离线剖面对照 3 UAVs 26 people, 602 matched rows
+576 fleet layouts, source bounds, missing roads, invalid counts OK
