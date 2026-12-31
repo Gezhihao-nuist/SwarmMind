@@ -3,7 +3,7 @@
 const {chromium}=require('playwright'), fs=require('node:fs'), assert=require('node:assert/strict');
 const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=65535);
 (async()=>{
-  const browser=await chromium.launch({headless:true});
+  const browser=await chromium.launch({headless:true,executablePath:process.env.SWARMMIND_CHROMIUM||undefined});
   const errors=[];
   try{
     fs.mkdirSync('runs',{recursive:true});
@@ -27,6 +27,12 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
     }
     await p.goto(url+'/');
     assert.ok(await p.locator('#geoDialog').isVisible());
+    // Dynamic layer switches must not shadow status fields or any other control.
+    const duplicateIds=await p.locator('[id]').evaluateAll(nodes=>{
+      const ids=nodes.map(n=>n.id);
+      return ids.filter((id,index)=>ids.indexOf(id)!==index);
+    });
+    assert.deepEqual(duplicateIds,[]);
     assert.ok(await p.locator('#geoCreate').isDisabled());
     await p.locator('#geoSamples button').nth(1).click();
     await p.fill('#geoInput','180,0');
@@ -77,6 +83,14 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
     await open('events');
     await p.selectOption('#when','120');
     await p.locator('[data-kind="storm"]').click();
+    assert.equal(await read('weather'),'风雨');
+    await p.locator('[data-open="layers"]').click();
+    const weatherLayer=p.locator('#layer-weather');
+    assert.ok(await weatherLayer.isChecked());
+    await weatherLayer.uncheck();
+    assert.equal(await read('weather'),'风雨');
+    await weatherLayer.check();
+    await click('close');
     assert.equal(await read('weather'),'风雨');
     assert.equal(await read('stamp'),'02:00');
     await click('step');

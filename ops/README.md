@@ -96,3 +96,7 @@ Windows 使用 py -3 代替 python3。脚本检查 origin、main 工作区、gh 
 - 双击 dynamic.html 可完全离线运行。后台核对需在已有本机启动器打开的工作台选择动态救援，服务路径为 /dynamic.html。CLI 使用 --dynamic。详见[复算步骤](../docs/动态救援.md)。全量检查含新增跨实现逐帧对照，preflight 含默认双策略报告。
 - 打包使用 v0.8.0-rc.1 的干净检出。回退前另存本次 JSON，使用上一版备份或在空闲目录执行 git worktree add --detach ../SwarmMind-W07-copy v0.7.0-rc.1。旧版无法读取动态实验 JSON。
 - 本地完整历史与发布包都含私人文稿。旧版私有同步脚本不得用于当前公开仓库。公开更新应从公开分支单独整理代码与实验，并检查全部新增提交的文件清单。
+
+## rc.3 浏览器测试
+
+在项目根目录运行 `python3 -B ops/browser.py`。默认使用 Playwright 管理的 Chromium。已有独立测试浏览器时，可将环境变量 `SWARMMIND_CHROMIUM` 设为其可执行文件的绝对路径。仅测试进程使用该设置。页面初始化完成后检查 DOM 标识，气象图层的开关不会更改天气状态或仿真时刻。
