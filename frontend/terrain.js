@@ -11,11 +11,22 @@ function validate(g){
  }
  if(g&&Object.hasOwn(g,'context')){
    const c=g.context;
-   const rings=(a,m,w)=>Array.isArray(a)&&a.length<=m&&a.every(p=>Array.isArray(p)&&p.length>=6&&p.length<=w&&p.length%2===0&&p.every(x=>num(x,0,1000)));
-   if(!c||Object.keys(c).sort().join()!=='green,lakes,outlines,roads,version'||typeof c.version!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(c.version)||
+   const point=x=>Number.isFinite(x)&&x>=0&&x<=1000;
+   const rings=(a,m,w)=>Array.isArray(a)&&a.length<=m&&a.every(p=>Array.isArray(p)&&p.length>=6&&p.length<=w&&p.length%2===0&&p.every(point));
+   if(!c||Object.keys(c).filter(k=>!['detail','custom','capped'].includes(k)).sort().join()!=='green,lakes,outlines,roads,version'||typeof c.version!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(c.version)||
       !['osm','field'].includes(g.layout)||!rows(c.roads,12000,5)||c.roads.some(r=>r[4]>2)||
       !rings(c.lakes,1600,6000)||!rings(c.green,1600,6000)||!rings(c.outlines,3200,256)||g.buildings?.length!==c.outlines.length||
-      [...c.lakes,...c.green,...c.outlines].reduce((n,r)=>n+r.length,0)>170000)throw Error('地物数据无效');
+      ['custom','capped'].some(k=>Object.hasOwn(c,k)&&c[k]!==true))throw Error('地物数据无效');
+   let total=[...c.lakes,...c.green,...c.outlines].reduce((n,r)=>n+r.length,0);
+   if(Object.hasOwn(c,'detail')){
+     if(!c.detail||typeof c.detail!=='object'||Array.isArray(c.detail))throw Error('建筑分层无效');
+     for(const [i,p] of Object.entries(c.detail)){
+       if(!/^(0|[1-9]\d{0,3})$/.test(i)||i>=g.buildings.length||!Array.isArray(p)||
+          !num(p[0],0,g.buildings[i]?.[4]-1)||!rings(p.slice(1),256,256))throw Error('建筑分层无效');
+       total+=p.slice(1).reduce((n,r)=>n+r.length,0);
+     }
+   }
+   if(total>170000)throw Error('地物数据过多');
  }
  if(!g||Object.keys(g).filter(k=>k!=='context').sort().join()!=='buildings,heights,latE6,layout,lonE6,size,source,stamp,water'||
     !num(g.lonE6,72000000,136000000)||!num(g.latE6,3000000,55000000)||

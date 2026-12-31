@@ -18,19 +18,23 @@ def validate(g):
         raise ValueError('terrain snapshot')
     if 'context' in g:
         c=g['context']
-        if not (isinstance(c,dict) and set(c)=={'roads','green','lakes','outlines','version'}
+        if not (isinstance(c,dict) and set(c)-{'custom','capped','detail'}=={'roads','green','lakes','outlines','version'}
                 and isinstance(c['version'],str) and re.fullmatch('[a-zA-Z0-9_-]{1,48}',c['version'])
                 and isinstance(c['roads'],list) and len(c['roads'])<=12000
                 and all(isinstance(r,list) and len(r)==5 and all(num(n,0,1000) for n in r[:4])
                         and num(r[4],1,2) for r in c['roads'])):
             raise ValueError('map data')
+        def point(n):
+            return type(n) in (int,float) and 0<=n<=1000
+        if any(key in c and c[key] is not True for key in ('custom','capped')):
+            raise ValueError('map flags')
         total=0
         for layer,cap,width in [('outlines',3200,256),('green',1600,6000),('lakes',1600,6000)]:
             rows=c[layer]
             if not isinstance(rows,list) or len(rows)>cap:
                 raise ValueError('ring count')
             for r in rows:
-                if not (isinstance(r,list) and 6<=len(r)<=width and not len(r)%2 and all(num(n,0,1000) for n in r)):
+                if not (isinstance(r,list) and 6<=len(r)<=width and not len(r)%2 and all(point(n) for n in r)):
                     raise ValueError('ring data')
                 total+=len(r)
         if total>170000 or not isinstance(g['buildings'],list) or len(g['buildings'])!=len(c['outlines']):
@@ -42,6 +46,20 @@ def validate(g):
             if not (isinstance(r,list) and len(r)==width and all(num(p,0,1000) for p in r[:4])
                     and num(r[4],1,600) and (width==5 or (r[0]<r[2] and r[1]<r[3] and num(r[5],0,1)))):
                 raise ValueError('terrain feature')
+    if 'context' in g and 'detail' in c:
+        if not isinstance(c['detail'],dict):
+            raise ValueError('building details')
+        for i,parts in c['detail'].items():
+            if not (isinstance(i,str) and re.fullmatch('0|[1-9][0-9]{0,3}',i) and int(i)<len(g['buildings'])
+                    and isinstance(parts,list) and 1<=len(parts)<=257
+                    and num(parts[0],0,g['buildings'][int(i)][4]-1)):
+                raise ValueError('building base')
+            for ring in parts[1:]:
+                if not (isinstance(ring,list) and 6<=len(ring)<=256 and not len(ring)%2 and all(point(x) for x in ring)):
+                    raise ValueError('building holes')
+                total+=len(ring)
+        if total>170000:
+            raise ValueError('building detail size')
 
 
 class Surface:

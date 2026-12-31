@@ -44,3 +44,62 @@ assert.equal(S.Streets.blocks(field).length,0);parity(field,3);
 const cfg=config(field,3);
 for(const uavs of [0,1.1,145,null,true,2])assert.throws(()=>S.Mission.simulate({...cfg,uavs}));
 console.log('576 fleet layouts, source bounds, missing roads, invalid counts OK');
+
+// W14. Verify the actual query string, not just intermediate coordinates.
+require('../frontend/imagery.js');
+const I=S.Imagery;
+for(const [lonE6,latE6] of [[116682920,30120430],[121500940,31239950],[87620000,43820000]]){
+ for(const size of S.Geo.sizes){
+   const g={lonE6,latE6,size};
+   for(const margin of [false,true]){
+     const {url,pixels}=I.request(g,margin),u=new URL(url),q=u.searchParams;
+     assert.equal(u.origin,'https://tiles.maps.eox.at');
+     assert.equal(q.get('VERSION'),'1.1.1');assert.equal(q.get('SRS'),'EPSG:4326');
+     const [west,south,east,north]=q.get('BBOX').split(',').map(Number);
+     const metres=size*(margin?3:1);
+     assert(Math.abs((west+east)/2-lonE6/1e6)<1e-8);
+     assert(Math.abs((south+north)/2-latE6/1e6)<1e-8);
+     assert(Math.abs((north-south)*111319.491-metres)<.001);
+     assert(Math.abs((east-west)*111319.491*Math.cos(Math.PI*latE6/18e7)-metres)<.001);
+     assert.equal(+q.get('WIDTH'),pixels);assert.equal(+q.get('HEIGHT'),pixels);
+     if(!margin)assert.equal(pixels,size/10);
+   }
+ }
+}
+const rect=(x,y,r)=>[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r],[x-r,y-r]];
+const regionData={type:'FeatureCollection',features:[{type:'Feature',properties:{height:28,min_height:4},
+ geometry:{type:'Polygon',coordinates:[rect(110,30,.0008),rect(110,30,.0004)]}}]};
+const local=R.importBuildings(field,regionData),g=local.geo;
+assert.equal(g.buildings.length,1);assert.equal(field.geo.buildings.length,0);
+assert.deepEqual(g.buildings[0].slice(4),[28,0]);
+assert.equal(g.context.detail[0].length,2);assert.equal(g.context.detail[0][0],4);
+assert(g.context.outlines[0].some(n=>!Number.isInteger(n)));
+assert(S.Relief.mesh(local).every(Number.isFinite));
+let area=0,wallCount=0;
+S.SurfaceMap.buildings(g,S.Terrain.view(g),(a,b,c)=>{
+ if(a[2]>10)area+=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;
+},()=>wallCount++);
+const boxArea=r=>Math.abs((r[0]-r[2])*(r[1]-r[5]));
+assert.equal(wallCount,8);
+assert(Math.abs(area-boxArea(g.context.outlines[0])+boxArea(g.context.detail[0][1]))<1e-5);
+const invalid=JSON.parse(JSON.stringify(g));invalid.context.detail[0][0]=28;
+assert.throws(()=>S.Terrain.validate(invalid));
+assert.throws(()=>R.importBuildings(field,{type:'FeatureCollection',features:[]}));
+assert.throws(()=>R.importBuildings(field,{...regionData,features:[{geometry:{type:'Polygon',coordinates:[rect(111,30,.001)]}}]}));
+assert.equal(I.current(g),null);
+I.state(g).active=true;I.state(g).image={};I.share(g,local);
+assert.equal(I.current(local),I.current(g));assert.equal(I.current(field.geo),null);
+assert(!JSON.stringify(g).includes('image'));
+parity(local,3);
+console.log('W14 WMS extents, image isolation, GeoJSON, raised parts, courtyard area and parity OK');
+const [south,west,north,east]=S.Geo.bounds(110,30,500);
+const dx=(east-west)/500,dy=(south-north)/500;
+const world=[dx,0,0,dy,west+dx*.5,north+dy*.5];
+const extent=I.orthoCrop(g,world.join('\n'),500,500);
+assert(extent.every((v,i)=>Math.abs(v-[0,0,500,500][i])<1e-5));
+assert.throws(()=>I.orthoCrop(g,world.join('\n'),490,500));
+assert.throws(()=>I.orthoCrop(g,[dx,.1,0,...world.slice(3)].join('\n'),500,500));
+const ortho={kind:'test'};
+I.setLocal(g,ortho);assert.equal(I.current(g),ortho);
+I.setLocal(g,null);assert.notEqual(I.current(g),ortho);
+console.log('W14 orthophoto pixel centres, partial and rotated extents OK');

@@ -35,6 +35,28 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
     assert.deepEqual(duplicateIds,[]);
     assert.ok(await p.locator('#geoCreate').isDisabled());
     await p.locator('#geoSamples button').nth(1).click();
+    // Exercise image and geometry controls offline. A test-only orthophoto
+    // uses a bundled PNG and a synthetic world file covering the whole site.
+    const shape={type:'FeatureCollection',features:[{type:'Feature',properties:{height:25},
+      geometry:{type:'Polygon',coordinates:[[[118.847,32.071],[118.849,32.071],
+      [118.849,32.073],[118.847,32.073],[118.847,32.071]]]}}]};
+    const initial=await read('geoStatus');
+    await p.setInputFiles('#outlineFile',{name:'outline.geojson',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(shape))});
+    await p.getByText(/本地建筑 · 高程/).waitFor();
+    assert.match(await read('geoStatus'),/· 1 个建筑轮廓/);
+    await click('resetOutlines');assert.equal(await read('geoStatus'),initial);
+    const png=fs.readFileSync('frontend/tile-b0.png'),sx=.05/png.readUInt32BE(16),sy=-.05/png.readUInt32BE(20);
+    const world=[sx,0,0,sy,118.823+sx/2,32.097+sy/2].join('\n');
+    await p.setInputFiles('#orthoFiles',[
+      {name:'test.png',mimeType:'image/png',buffer:png},
+      {name:'test.pgw',mimeType:'text/plain',buffer:Buffer.from(world)}]);
+    await p.getByText('本地正射影像',{exact:true}).waitFor();
+    await click('rawPhoto');assert.equal(await read('rawPhoto'),'恢复叠加');
+    await click('rawPhoto');assert.equal(await read('rawPhoto'),'对照原图');
+    await click('loadOrtho');assert.equal(await p.locator('#rawPhoto').isVisible(),false);
+    await p.route('https://tiles.maps.eox.at/**',r=>r.abort());
+    await click('atlasPhoto');await p.getByText('重试影像').waitFor();
+    assert.equal(await read('geoStatus'),initial);
     await p.fill('#geoInput','180,0');
     assert.ok(await p.locator('#geoCreate').isDisabled());
     await p.fill('#geoInput','');
@@ -42,6 +64,11 @@ const port=Number(process.argv[2]);assert(Number.isInteger(port)&&port>0&&port<=
     await click('geoCreate');
     await p.locator('#geoDialog').waitFor({state:'hidden'});
     await click('reset');
+    await click('modelOnly');
+    assert.equal(await read('modelOnly'),'返回演练');
+    assert.equal(await p.locator('#summary').isVisible(),false);
+    await click('modelOnly');
+    assert.equal(await read('stamp'),'00:00');
     assert.equal(await read('online'),'7 / 7');
     assert.match(await read('served'),/\/ 87$/);
     await click('editCity');

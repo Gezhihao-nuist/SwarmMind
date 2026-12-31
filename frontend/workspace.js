@@ -65,6 +65,7 @@ function plan(size,seed,mode,count=D.GRID[size]**2){
     {at:random?2*(50+rand(190)):180,kind:'outage',uav:random?1+rand(count):Math.ceil(count/2)}];
 }
 function play(value){
+  if(value&&options.modelOnly)modelView(false);
   playing=value;last=performance.now();
   if(!value&&fraction){fraction=0;draw();}
   $('play').setAttribute('aria-label',playing?'暂停':k===300?'重播':'播放');
@@ -78,6 +79,7 @@ function open(name){
   if(name!=='inspect'){focus=null;following=false;}
   panel=name;$('summary').hidden=!!panel;$('drawer').hidden=!panel;
   if(name){
+    if(options.modelOnly)modelView(false);
     $('drawer').scrollTop=0;
     text('drawerTitle',panelTitles[name]);
     for(const id of Object.keys(panelTitles))$(id).hidden=id!==panel;
@@ -87,13 +89,44 @@ function open(name){
   }
   update();
 }
+const photos=Swarm.Imagery;
+photos.credit($('sceneCredit'));
+function imageryChanged(g){
+  if(!g||g!==c?.city?.geo)return;
+  photos.control($('scenePhoto'),$('sceneCredit'),g.context?g:null);
+  draw();
+}
+$('scenePhoto').onclick=()=>{
+  const g=c.city.geo;
+  photos.enable(g,!photos.state(g).active,()=>imageryChanged(g));
+};
+function modelView(v){
+  options.modelOnly=v;
+  $('modelOnly').setAttribute('aria-pressed',v);
+  $('modelOnly').textContent=v?'返回演练':'只看模型';
+  $('modelOnly').title=v?'显示人员、无人机和通信指标':'暂停仿真，隐藏演练标记';
+  document.body.classList.toggle('modelView',v);
+}
+$('modelOnly').onclick=()=>{
+  if(!options.modelOnly){play(false);open('');}
+  modelView(!options.modelOnly);update();
+};
 function configure(request,mode,keep=false,verify=null){
   const result=M.simulate(request);
   if(verify&&!equal(verify,result.data))throw Error('实验记录与复算不一致，已保留当前任务');
   const info=request.city?.geo;
+  if(c?.city?.geo!==info){
+    photos.cancel(c?.city?.geo);modelView(false);
+  }
+  $('modelOnly').hidden=!info?.context;
+  photos.control($('scenePhoto'),$('sceneCredit'),info?.context?info:null);
   $('regionNote').hidden=!info;
-  text('regionNote',info?(info.layout==='field'?'无可用路网 · 模拟步行路径':info.layout==='osm'?'地形 / OSM 简化地物':'模拟路网')+' · '+Math.min(...info.heights)+'–'+Math.max(...info.heights)+' m':'');
-  text('geoDetails',info?('中心 '+info.lonE6/1e6+'° E，'+info.latE6/1e6+'° N。'+(info.context?info.context.roads.length+' 段道路、'+info.buildings.length+' 栋建筑简模。楼高估算。OpenFreeMap · OpenMapTiles · © OpenStreetMap 贡献者。':'历史场景。')):'');
+  text('regionNote',info?(info.layout==='field'?'无可用路网 · 模拟步行路径':info.context?.custom?'本地建筑':info.layout==='osm'?'地形 / OSM 简化地物':'模拟路网')+' · '+Math.min(...info.heights)+'–'+Math.max(...info.heights)+' m':'');
+  if(info?.context){
+    const note=info.context.capped?' · 达到显示上限':info.buildings.length<10*(info.size/1000)**2?' · 轮廓稀疏':'';
+    $('regionNote').append(document.createElement('br'),info.buildings.length+' 个建筑轮廓'+note);
+  }
+  text('geoDetails',info?('中心 '+info.lonE6/1e6+'° E，'+info.latE6/1e6+'° N。'+(info.context?info.context.roads.length+' 段道路、'+info.buildings.length+' 个建筑轮廓。'+(info.context.custom?'建筑来自本地 GeoJSON。':'')+'楼高含估算，立面为示意。OpenFreeMap · OpenMapTiles · © OpenStreetMap 贡献者。':'历史场景。')):'');
   $('overlay').style.cursor='grab';
   const geo=request.city?.geo;
   text('geoSource',geo?('高程 · Mapzen / USGS / NOAA，采集于 '+geo.stamp+'。'+(geo.layout==='osm'?'初始路网简化自 © OpenStreetMap 贡献者。':geo.layout==='field'?'未得到连通路网，步行路径为模拟。':'自建或模拟路网。')+'人群与事件为模拟。山体阻断回传，遮挡接入时加算 12 dB。'):'当前为模拟地图。');
@@ -337,7 +370,7 @@ $('load').onclick=()=>$('file').click();
 $('file').onchange=async()=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;
   try{
-    if(f.size>2000000)throw Error('文件超过 2 MB');
+    if(f.size>4000000)throw Error('文件超过 4 MB');
     const raw=JSON.parse(await f.text()),full=[M.schema,M.citySchema].includes(raw?.schema);
     if(raw?.schema==='swarmmind.city/1'){
       configure(raw.request,'custom');if($('geoDialog').open)$('geoDialog').close();
@@ -368,14 +401,14 @@ $('verify').onclick=async()=>{
   }catch{notice('无法连接本机仿真服务');}
   finally{$('verify').disabled=false;text('verify','后台复算');}
 };
-text('version','SwarmMind 0.13.0-rc.3 · 应急通信演练');
+text('version','SwarmMind 0.14.0-rc.1 · 应急通信演练');
 const atlas=Swarm.Atlas.init((city,opts)=>{
   const {users,uavs,fixed_pct,mode}=opts,size=city.geo.size;
   const actual=mode;
   const events=plan(size,2026,actual,uavs);
   policy='adaptive';configure({...defaults,city,size_m:size,users,uavs,fixed_pct,access_dbm:20,backhaul_dbm:30,events},actual);
   map.plan(false);map.fit();play(true);
-});
+},imageryChanged);
 $('editCity').onclick=()=>{play(false);open('');atlas.show(c);};
 $('importRun').onclick=()=>$('file').click();
 window.addEventListener('resize',update);requestAnimationFrame(tick);

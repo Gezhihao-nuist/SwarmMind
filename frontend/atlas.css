@@ -88,3 +88,24 @@
 .credits{font-size:9px}#geoResults{max-height:calc(44dvh - 98px)}
 #summary{width:190px}#summary .meta{flex-wrap:wrap}#summary .meta .climate{display:none}
 }
+.mapLayers{display:flex;color:#16383a;position:absolute;bottom:64px;left:18px;gap:4px;padding:4px;border-radius:11px;background:#fffffff5;box-shadow:0 3px 14px #15262630}
+.mapLayers button{color:#16383a;height:32px;font-size:12px;padding:0 10px}
+.mapLayers [aria-pressed=true]{background:#08796c;color:white}
+#mapHint{bottom:48px}.geoZoom{bottom:72px}#geoMap .credits{pointer-events:none}#geoMap .credits a{pointer-events:auto}
+.photoCredit{font-size:10px;line-height:1.4;color:#294948}
+.photoCredit a{color:inherit}
+#sceneCredit{position:absolute;bottom:0;right:0;max-width:100%;background:#fffffff0;padding:2px 8px;border-radius:7px 0 0 0}
+#outlineRow{display:flex;flex-wrap:wrap;align-items:center;margin:-4px 0 6px;gap:12px}
+#outlineRow button{font-size:12px;color:#066e60;height:24px;padding:0}
+#outlineRow button:hover{text-decoration:underline}
+#geoStatus{line-height:1.4}
+#scenePhoto[aria-pressed=true],#modelOnly[aria-pressed=true]{background:#08796c;color:white}
+body.modelView #legend,body.modelView #active,body.modelView #summary{display:none}
+@media(max-height:765px){.controls{padding-top:10px}.selection{margin:7px 0}.deployment input{height:34px}#geoSamples button{height:34px}.launchBox{padding-top:3px;padding-bottom:6px}.controls hr{margin:10px 0}.launchBox small{margin-top:6px}}
+@media(max-width:1100px){#mapHint{display:none}}
+@media(max-width:740px){.mapLayers{bottom:56px;left:9px}.mapLayers button{height:27px;padding:0 7px}.photoCredit{font-size:9px}#sceneCredit{font-size:9px;line-height:1.1}#transport{bottom:26px}#legend{bottom:114px}#viewbar{flex-wrap:wrap;max-width:calc(100vw - 222px);justify-content:center}#viewbar>span{display:none}#viewbar #scenePhoto,#viewbar #modelOnly{font-size:11px;padding:0 5px;height:27px}}
+@media(max-width:470px){#viewbar{max-width:143px}#viewbar .square{order:-1}#viewbar #scenePhoto,#viewbar #modelOnly{width:100%}}
+@media(max-width:355px){#viewbar{top:100px}}
+
+@media(max-width:740px){#geoMap .geoZoom{bottom:71px}#photoOptions{bottom:65px}#geoMap .credits{font-size:9px;line-height:1.22}.mapLayers .photoCredit{font-size:9px}}
+@media(max-height:690px) and (min-width:741px){#sceneCredit{padding-block:0;font-size:9px}}

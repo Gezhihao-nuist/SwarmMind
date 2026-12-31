@@ -27,6 +27,7 @@
 <script defer src="frontend/vector-lib.js"></script>
 <script defer src="frontend/region.js"></script>
 <script defer src="frontend/regions.js"></script>
+<script defer src="frontend/imagery.js"></script>
 <script defer src="frontend/surface.js"></script>
 
 <script defer src="frontend/relief.js"></script>
@@ -74,10 +75,13 @@
       <div class="row mode"><span id="policy"></span><button data-open="compare" class="link">切换策略 <i data-i="next"></i></button></div>
     </div>
   </aside>
+  <div id="sceneCredit" class="photoCredit" hidden></div>
   <div id="viewbar" class="surface">
     <button id="orbit" aria-pressed="true"><i data-i="cube"></i>三维</button>
     <button id="plan" aria-pressed="false"><i data-i="map"></i>俯视</button>
-    <span></span><button data-open="layers" class="square" aria-label="图层与查找" title="图层与查找"><i data-i="layers"></i></button>
+    <span></span><button id="scenePhoto" hidden aria-pressed="false">卫星影像</button>
+    <button id="modelOnly" hidden aria-pressed="false" title="隐藏演练标记，检查地形与建筑">只看模型</button>
+    <button data-open="layers" class="square" aria-label="图层与查找" title="图层与查找"><i data-i="layers"></i></button>
   </div>
   <div id="active" hidden></div>
   <div class="tools">
@@ -183,9 +187,13 @@
         <div id="geoResults" hidden></div>
       </form>
       <div class="geoActions"><button id="geoHome">全国</button><button id="geoFocus">定位选区</button><button id="geoBox" aria-pressed="false">框选</button></div>
+      <div class="mapLayers" hidden id="photoOptions">
+        <button id="atlasPhoto" aria-pressed="false">卫星影像</button>
+        <button id="rawPhoto" aria-pressed="false" hidden>对照原图</button>
+      </div>
       <div class="geoZoom"><button id="geoIn" aria-label="地图放大">＋</button><button id="geoOut" aria-label="地图缩小">−</button></div>
       <span id="mapHint">点击地图选择区域，滚轮缩放</span>
-      <div class="credits">Mapzen · USGS · NOAA · GeoNames · OpenFreeMap · OpenMapTiles · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap 贡献者</a></div>
+      <div class="credits"><div id="atlasCredit" class="photoCredit" hidden></div>Mapzen · USGS · NOAA · GeoNames · OpenFreeMap · OpenMapTiles · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap 贡献者</a></div>
     </div>
     <form class="missionSetup" id="regionSetup">
       <div class="controls">
@@ -206,9 +214,16 @@
       </div>
       <div class="launchBox">
         <div id="geoStatus" role="status"></div>
+        <div id="outlineRow" hidden>
+          <button type="button" id="loadOutlines" title="使用含真实建筑轮廓的 WGS84 GeoJSON 替换选区建筑。仅在本机处理。">导入建筑 GeoJSON</button>
+          <button type="button" id="loadOrtho" title="同时选择同名 WGS84 正射图与世界文件，如 area.jpg 和 area.jgw。影像只在本机显示。">导入正射影像</button>
+          <button type="button" id="resetOutlines" hidden>恢复原建筑</button>
+          <input type="file" id="orthoFiles" accept=".jpeg,.jpg,.png,.jgw,.jpgw,.pgw,.pngw,.wld" multiple hidden>
+          <input id="outlineFile" type="file" accept=".geojson,.json" hidden>
+        </div>
         <button class="primary" id="geoCreate" type="submit"><i data-i="play"></i><span>自动建模并开始仿真</span></button>
         <button type="button" id="geoCancel" hidden>取消加载</button>
-        <small>选区坐标用于在线获取地形与地物。人员和灾情为模拟，楼高为估算值。</small>
+        <small>联网选区向地图服务请求地形、地物及周边影像。楼高含估算，人员与灾情为模拟。</small>
       </div>
     </form>
   </div>

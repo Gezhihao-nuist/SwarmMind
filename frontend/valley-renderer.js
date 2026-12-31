@@ -48,7 +48,7 @@ out vec4 pixel;
 uniform highp sampler2D depthMap,groundMap;
 uniform bool depthOnly,vehicle;
 uniform vec3 eye;
-uniform float texel,night,seconds;
+uniform float texel,night,seconds,metres;
 void main(){
  if(depthOnly){pixel=vec4(1.);return;}
  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
@@ -66,7 +66,28 @@ void main(){
  }
  vec3 base=mix(vec3(.61,.67,.73),vec3(.81,.85,.87),sky);
  vec3 sunlit=vec3(.39,.35,.27)*lambert*(1.-shade);
- vec3 albedo=color.r<0.?texture(groundMap,clamp(world.xy/1000.,0.,1.)).rgb:color;
+ vec3 albedo=color.r<0.?texture(groundMap,clamp(world.xy/1000.,0.,1.)).rgb:abs(color);
+ // A scale-aware, illustrative facade material. Fade the pattern before
+ // individual cells become subpixel, leaving silhouettes readable at overview.
+ if(color.g<0.){
+   vec2 uv=vec2(dot(world.xy,vec2(-n.y,n.x)),world.z)*metres/vec2(3.8,3.35);
+   vec2 aa=max(fwidth(uv)*.57,vec2(.01));
+   vec2 panes=1.-smoothstep(vec2(.34,.305)-aa,vec2(.34,.305)+aa,abs(fract(uv)-.5));
+   float fade=1.-smoothstep(.16,.52,max(aa.x,aa.y));
+   vec3 glass=mix(vec3(.15,.26,.32),vec3(.50,.66,.74),.5+.5*n.y);
+   // Subtle horizon reflection and ground darkening on taller glass walls.
+   float z=world.z*metres;
+   float highrise=1.-smoothstep(.51,.69,albedo.r);
+   float light=smoothstep(-12.,220.,z);
+   vec3 lift=vec3(.13,.14,.14)*light;
+   vec2 reflected=clamp(world.xy/1000.+reflect(-eye,n).xy*.16,.001,.999);
+   vec3 surround=textureLod(groundMap,reflected,5.).rgb;
+   glass+=lift+highrise*(surround-.43)*.21;
+   albedo+=highrise*(lift-.065);
+   albedo=mix(albedo,glass,panes.x*panes.y*fade*.94);
+   float band=1.-smoothstep(.018,.018+aa.y*.8,abs(fract(uv.y/5.)-.5));
+   albedo+=vec3(.10,.10,.09)*band*highrise*(1.-smoothstep(.4,1.4,aa.y));
+ }
  vec3 c=albedo*(base+sunlit);
  c=mix(c,vec3(.80,.89,.9),.035+.16*smoothstep(515.,1060.,length(world.xy-vec2(500.))));
  if(vehicle)c=color*(.84+.28*lambert);
@@ -101,7 +122,7 @@ async function gpu(canvas){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const loc={};
-  for(const k of ['model','rotor','stretch','night','seconds','depthOnly','vehicle','eye','azimuth','groundMap','texel','rightRow','downRow','depthRow','depthMap'])
+  for(const k of ['model','rotor','stretch','night','seconds','depthOnly','vehicle','eye','azimuth','groundMap','metres','texel','rightRow','downRow','depthRow','depthMap'])
     loc[k]=gl.getUniformLocation(program,k);
   const keys=Object.keys(S.kit);
   const parts=await Promise.all([...Object.values(S.landscape),...Object.values(S.kit)].map(async raw=>{
@@ -126,12 +147,22 @@ async function gpu(canvas){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
   gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(loc.groundMap,1);
+  const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+  const maxDetail=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  let lastTexture;
+  function ground(c,cam){
+    const geo=c?.geo;
+    if(!geo?.context)return;
+    const size=cam.s*cam.dpr>2100?maxDetail:2048;
+    const surface=S.SurfaceMap.texture(geo,size);
+    if(surface===lastTexture)return;
+    gl.activeTexture(gl.TEXTURE1);
+    if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,
+      Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);
+    gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);lastTexture=surface;
+  }
   function assemble(c){
-    if(c?.geo?.context){
-      gl.activeTexture(gl.TEXTURE1);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,S.SurfaceMap.texture(c.geo));
-      gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);
-    }
     const C=S.City,list=[];
     const land=c?.geo?S.Terrain.view(c.geo):null;
     const add=(type,x=0,y=0,rot=0,scale=unit)=>list.push([typeof type==='number'?parts[type]:kit[type],x,y,rot,
@@ -167,9 +198,10 @@ async function gpu(canvas){
     add('gateway',...C.xy(c.gateway));
     return list;
   }
-  function town(){
+  function town(hideGateway=false){
     gl.uniform1i(loc.vehicle,0);gl.uniform4f(loc.rotor,0,0,0,0);
     for(const [draw,x,y,rotation,scale,z=0] of items){
+      if(hideGateway&&draw===kit.gateway)continue;
       gl.uniform3fv(loc.stretch,scale);
       gl.uniform4f(loc.model,x,y,z,1);gl.uniform1f(loc.azimuth,rotation);draw();
     }
@@ -187,19 +219,21 @@ async function gpu(canvas){
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('无深度缓冲');
   gl.uniform1i(loc.depthMap,0);gl.uniform1f(loc.texel,1/dim);
   return function render(cam,drones,angles,phase,city,teams=[],night=false,seconds=0){
+    ground(city,cam);
+    gl.uniform1f(loc.metres,(city?.geo?.size||1000)/1000);
     gl.uniform1f(loc.night,night?1:0);gl.uniform1f(loc.seconds,seconds);
     if(!built||city!==lastCity){
       items=assemble(city);lastCity=city;built=true;
       gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
       gl.viewport(0,0,dim,dim);gl.uniform1i(loc.depthOnly,1);gl.clear(gl.DEPTH_BUFFER_BIT);
-      town();
+      town(!!city?.geo?.context);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(loc.depthOnly,0);
     }
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clearColor(.76,.85,.84,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniform4fv(loc.rightRow,cam.right);gl.uniform4fv(loc.downRow,cam.down);
     gl.uniform4fv(loc.depthRow,cam.depth);gl.uniform3fv(loc.eye,cam.eye);
-    town();
+    town(!drones.length&&!!city?.geo?.context);
     gl.uniform1i(loc.vehicle,1);gl.uniform3fv(loc.stretch,unit);
     for(const [x,y,angle] of teams){
       gl.uniform1f(loc.azimuth,angle);gl.uniform4f(loc.rotor,0,0,0,0);
@@ -347,6 +381,11 @@ function setup(onPick,onView){
         const q=next.people[i];
         teams.push([...mix(p,q,0).slice(0,2),Math.atan2(q[1]-p[1],q[0]-p[0])]);
       });
+    }
+    if(options.modelOnly&&city?.geo?.context){
+      if(renderer)renderer(cam,[],[],0,city);else fallback([],city);
+      g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);targets=[];
+      compass(scale);return;
     }
     if(renderer)renderer(cam,drones,angles,(k+fraction)*22,city,teams,false,(k+fraction)*2);
     else fallback(drones,city);

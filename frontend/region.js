@@ -2,7 +2,7 @@
 (function(S){
 'use strict';
 const G=S.Geo,{Pbf,VectorTile}=S.VectorLib,{min,max,round,floor,hypot}=Math;
-const cap=x=>min(1000,max(0,round(x)));
+const cap=x=>min(1000,max(0,round(x*100)/100));
 function extent(lon,lat,L,z=14){
  const [s,w,n,e]=G.bounds(lon,lat,L),[x,y]=G.project(w,n,z),[u,v]=G.project(e,s,z);
  const keys=[];
@@ -47,6 +47,73 @@ function clipRing(points,bounds){
  if(flat[0]===flat.at(-2)&&flat[1]===flat.at(-1))flat.splice(-2);
  return flat;
 }
+// MVT uses clockwise exteriors in screen coordinates, followed by their holes.
+// Classify before clipping. A clipped courtyard must not become a second tower.
+function area(path){
+ let sum=0;
+ for(let i=0,j=path.length-1;i<path.length;j=i++){
+   const a=path[j],b=path[i];sum+=a.x*b.y-b.x*a.y;
+ }
+ return sum/2;
+}
+function footprint(ring,height,bottom=0){
+ if(ring.length<6||ring.length>256)return;
+ const X=ring.filter((_,i)=>i%2===0),Y=ring.filter((_,i)=>i%2);
+ const x=floor(min(...X)),y=floor(min(...Y)),u=Math.ceil(max(...X)),v=Math.ceil(max(...Y));
+ if(x>=u||y>=v)return;
+ const h=min(600,max(2,round(height||9)));
+ return {box:[x,y,u,v,h,0],ring,holes:[],bottom:max(0,min(h-1,round(bottom))),area:(u-x)*(v-y)};
+}
+function pack(context,buildings,pending,used,strict=false){
+ const detail={};
+ for(const {box,ring,holes,bottom} of pending.sort((a,b)=>b.area-a.area)){
+   const cost=ring.length+holes.reduce((sum,r)=>sum+r.length,0);
+   if(buildings.length>=3200||used+cost>170000){
+     if(strict)throw Error('建筑过多，请缩小选区或精简轮廓');
+     context.capped=true;break;
+   }
+   if(bottom||holes.length)detail[buildings.length]=[bottom,...holes];
+   buildings.push(box);context.outlines.push(ring);used+=cost;
+ }
+ if(Object.keys(detail).length)context.detail=detail;
+}
+function importBuildings(city,data){
+ if(data?.type!=='FeatureCollection'||!Array.isArray(data.features)||data.features.length>50000)
+   throw Error('请使用 WGS84 GeoJSON FeatureCollection');
+ const g=city.geo,[s,w,n,e]=G.bounds(g.lonE6/1e6,g.latE6/1e6,g.size);
+ const pending=[],clip=[[0,0,1],[0,1000,-1],[1,0,1],[1,1000,-1]];
+ function readRing(r){
+   if(!Array.isArray(r)||r.length<4||r.length>20000)throw Error('建筑轮廓无效');
+   const p=r.map(pt=>{
+     if(!Array.isArray(pt)||!Number.isFinite(pt[0])||!Number.isFinite(pt[1])||Math.abs(pt[0])>180||Math.abs(pt[1])>90)
+       throw Error('请使用 WGS84 经度、纬度');
+     return [(pt[0]-w)*1000/(e-w),(n-pt[1])*1000/(n-s)];
+   });
+   if(p[0][0]!==p.at(-1)[0]||p[0][1]!==p.at(-1)[1])throw Error('轮廓未闭合');
+   const ring=clipRing(p,clip);
+   if(ring.length>256)throw Error('单环超过 128 点，请先简化');
+   return ring;
+ }
+ for(const f of data.features){
+   const t=f?.properties||{},geo=f?.geometry;
+   if(!['Polygon','MultiPolygon'].includes(geo?.type)||!Array.isArray(geo.coordinates))throw Error('仅接受建筑 Polygon 或 MultiPolygon');
+   const h=Number(t.height??t.render_height??(t['building:levels']!=null?Number(t['building:levels'])*3:9));
+   const bottom=Number(t.min_height??t.render_min_height??0);
+   if(!(h>=2&&h<=600&&bottom>=0&&bottom<h))throw Error('请以米提供建筑高度，范围 2–600');
+   for(const poly of geo.type==='MultiPolygon'?geo.coordinates:[geo.coordinates]){
+     if(!Array.isArray(poly)||!poly.length)throw Error('建筑轮廓为空');
+     const entry=footprint(readRing(poly[0]),h,bottom);
+     if(!entry)continue;
+     entry.holes=poly.slice(1).map(readRing).filter(r=>r.length>=6);
+     pending.push(entry);
+   }
+ }
+ if(!pending.length)throw Error('选区内未找到建筑，请核对范围和坐标系');
+ const {roads,green,lakes,version}=g.context,context={roads,green,lakes,version,outlines:[],custom:true},buildings=[];
+ pack(context,buildings,pending,[...green,...lakes].reduce((sum,r)=>sum+r.length,0),true);
+ const copy={...city,geo:{...g,context,buildings}};
+ S.City.validate(copy);return copy;
+}
 function vector(b,tiles,version){
  const context={roads:[],lakes:[],green:[],outlines:[],version},buildings=[],water=[];
  const pending=[],lines=new Map();let used=0;
@@ -58,7 +125,8 @@ function vector(b,tiles,version){
      each(layers,k,(t,paths,ext,type)=>{
        if(k==='landcover'&&!['wood','grass','farmland','forest','scrub'].includes(t.class))return;
        if(k==='transportation'&&(!['motorway','trunk','primary','secondary','tertiary','minor','service','track','path','pedestrian','residential','living_street','unclassified'].includes(t.class)||t.brunnel==='tunnel'))return;
-       if(k==='building'&&(t.hide_3d||Number(t.render_min_height)>2))return;
+       if(k==='building'&&t.hide_3d)return;
+       let exterior;
        for(const path of paths){
          if(path.length<2)continue;
          const pts=path.map(p=>local(b,left+p.x*256/ext,top+p.y*256/ext,z));
@@ -76,12 +144,13 @@ function vector(b,tiles,version){
            }
          }else if(type===3){
            const ring=clipRing(pts,clip);
-           if(ring.length<6||ring.length>6000)continue;
            if(k==='building'){
-             const X=ring.filter((_,i)=>i%2===0),Y=ring.filter((_,i)=>i%2);
-             const x=min(...X),y=min(...Y),u=max(...X),v=max(...Y);
-             if(x<u&&y<v&&ring.length<=256)pending.push({box:[x,y,u,v,min(600,max(2,round(+t.render_height||9))),0],ring,area:(u-x)*(v-y)});
+             if(area(path)>0){
+               exterior=footprint(ring,Number(t.render_height),Number(t.render_min_height)||0);
+               if(exterior)pending.push(exterior);
+             }else if(exterior&&ring.length>=6&&ring.length<=256)exterior.holes.push(ring);
            }else{
+             if(ring.length<6||ring.length>6000)continue;
              const list=k==='water'?context.lakes:context.green;
              if(used+ring.length<80000&&list.length<1600){list.push(ring);used+=ring.length;}
            }
@@ -90,10 +159,7 @@ function vector(b,tiles,version){
      });
    }
  }
- for(const {box,ring} of pending.sort((a,b)=>b.area-a.area)){
-   if(buildings.length>=3200||used+ring.length>170000)break;
-   buildings.push(box);context.outlines.push(ring);used+=ring.length;
- }
+ pack(context,buildings,pending,used);
  context.roads=[...lines.values()];
  return {context,water,buildings};
 }
@@ -151,5 +217,5 @@ function create([name,x,y,size],heights,tiles,version,stamp=new Date().toISOStri
  S.City.validate(c);const err=S.City.problem(S.City.graph(c));if(err)throw Error(err);
  return c;
 }
-S.Region={extent,local,read,each,create,vector,network,anchors};
+S.Region={importBuildings,extent,local,read,each,create,vector,network,anchors};
 })(globalThis.Swarm);

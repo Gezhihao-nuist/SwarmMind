@@ -64,7 +64,7 @@ async function features(p,signal){
  await Promise.all([worker(),worker(),worker(),worker()]);
  return [tiles.sort((a,b)=>a[2]-b[2]||a[1]-b[1]),v];
 }
-function init(commit){
+function init(commit,onPhoto){
  const dialog=$('geoDialog'),cv=$('reliefMap'),ctx=cv.getContext('2d'),back=new Image();
  const input=$('geoInput'),form=$('geoSearch'),results=$('geoResults'),launch=$('geoCreate');
  const names=S.places.concat(S.regionalNames),sizeButtons=$('geoSizes'),samples=$('geoSamples');
@@ -73,13 +73,81 @@ function init(commit){
  $('wordmark').innerHTML=document.querySelector('header .brand').innerHTML;
  let cx=104,cy=33.4,zoom=4,W,H,drag,boxing=false,labels=[],selected=null,side=2000;
  let job=null,preview=null,serial=0,pending=null,loading=false,returning=false,timer,baseAbort;
- const backdrops=new Map();
+ const backdrops=new Map(),photos=S.Imagery,originals=new WeakMap();
+ let raw=false,activeGeo=null;
+ photos.credit($('atlasCredit'));
+ function photoControls(){
+   const g=preview?.geo;
+   $('photoOptions').hidden=!g;
+   $('outlineRow').hidden=!g;
+   $('loadOrtho').textContent=g&&photos.state(g).local?'移除正射影像':'导入正射影像';
+   $('resetOutlines').hidden=!preview||!originals.has(preview);
+   photos.control($('atlasPhoto'),$('atlasCredit'),g);
+   const image=g&&photos.current(g);
+   if(image&&dialog.open)photos.surround(g,draw);
+   if(!image)raw=false;
+   $('rawPhoto').hidden=!image;
+   $('rawPhoto').setAttribute('aria-pressed',raw);
+   $('rawPhoto').textContent=raw?'恢复叠加':'对照原图';
+ }
+ function loadPhoto(g,on){
+   const layer=photos.state(g);
+   photos.enable(g,on,()=>{
+     if(preview&&photos.state(preview.geo)===layer&&dialog.open){photoControls();draw();}
+     if(activeGeo&&photos.state(activeGeo)===layer)onPhoto(activeGeo);
+   });
+ }
+ $('atlasPhoto').onclick=()=>{
+   const g=preview.geo;loadPhoto(g,!photos.state(g).active);
+ };
+ $('rawPhoto').onclick=()=>{raw=!raw;photoControls();draw();};
+ function replaceBuildings(city){
+   photos.share(preview.geo,city.geo);
+   preview=city;pending=null;photoControls();info(description(city));draw();
+ }
+ $('loadOrtho').onclick=()=>{
+   const g=preview.geo;
+   if(photos.state(g).local){photos.setLocal(g,null);photoControls();info(description(preview));draw();return;}
+   info('请同时选择同名 WGS84 正射图和世界文件，例如 area.jpg 和 area.jgw');
+   $('orthoFiles').click();
+ };
+ $('orthoFiles').oncancel=()=>{if(preview)info(description(preview));};
+ $('orthoFiles').onchange=async()=>{
+   const files=Array.from($('orthoFiles').files),source=preview,id=serial;
+   $('orthoFiles').value='';
+   if(!files.length||!source||loading)return;
+   try{
+     const image=await photos.ortho(source.geo,files);
+     if(source!==preview||serial!==id||loading)return;
+     photos.setLocal(source.geo,image);photoControls();info(description(source));draw();
+   }catch(err){
+     if(source===preview&&serial===id)info('已保留原图 · '+err.message,true);
+   }
+ };
+ $('loadOutlines').onclick=()=>$('outlineFile').click();
+ $('resetOutlines').onclick=()=>replaceBuildings(originals.get(preview));
+ $('outlineFile').onchange=async()=>{
+   const f=$('outlineFile').files[0],source=preview,id=serial;
+   $('outlineFile').value='';
+   if(!f||!source||loading)return;
+   try{
+     if(f.size>20e6)throw Error('GeoJSON 文件超过 20 MB');
+     const data=JSON.parse(await f.text());
+     if(source!==preview||serial!==id||loading)return;
+     const city=R.importBuildings(source,data);
+     originals.set(city,originals.get(source)||source);
+     replaceBuildings(city);
+   }catch(err){
+     if(source===preview&&serial===id)info('已保留原建筑 · '+(err instanceof SyntaxError?'GeoJSON 格式错误':err.message),true);
+   }
+ };
  const info=(text,bad=false)=>{$('geoStatus').textContent=text;$('geoStatus').classList.toggle('bad',bad);};
  const hint=text=>{$('mapHint').textContent=text;};
  const sample=()=>selected?S.regions.find(c=>c.geo.size===side&&c.geo.lonE6===round(selected[1]*1e6)&&c.geo.latE6===round(selected[2]*1e6)):null;
  function buttons(){
    for(const el of sizeButtons.children)el.setAttribute('aria-pressed',Number(el.value)===side);
    for(const el of samples.children)el.setAttribute('aria-pressed',S.regions[el.value]===sample());
+   photoControls();
    launch.disabled=!selected||loading||!!input.value.trim();
  }
  function population(){
@@ -126,7 +194,15 @@ function init(commit){
      const [a,b]=pt(w,n),[u,v]=pt(e,s);
      rect=[a,b,u-a,v-b];
      if(u-a>14){
-       if(preview?.geo?.context)ctx.drawImage(S.SurfaceMap.texture(preview.geo),...rect);
+       const g=preview?.geo,image=g&&photos.current(g);
+       const margin=image&&!photos.state(g).local&&photos.state(g).margin;
+       if(margin){
+         // Match the visible WGS84 edge coordinates, independent of camera pan/zoom.
+         const [s0,w0,n0,e0]=G.bounds(x,y,L*3);
+         const [l,t]=pt(w0,n0),[r,h]=pt(e0,s0);
+         ctx.drawImage(margin,l,t,r-l,h-t);
+       }
+       if(g?.context)ctx.drawImage(raw&&image?image:S.SurfaceMap.texture(g),...rect);
        ctx.fillStyle='#0f344151';ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(...rect);ctx.fill('evenodd');
        ctx.lineWidth=4;ctx.strokeStyle='white';ctx.strokeRect(...rect);ctx.lineWidth=2;ctx.strokeStyle='#007863';ctx.strokeRect(...rect);
        ctx.fillStyle='#004d43';ctx.fillRect((a+u)/2-33,b-23,66,23);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='600 12px sans-serif';ctx.fillText(km(L),(a+u)/2,b-7);ctx.textAlign='left';
@@ -190,16 +266,23 @@ function init(commit){
    hint('框内为仿真范围，单击可移动中心');refresh();
  }
  function description(city){
-   const g=city.geo,m=g.context,status=g.layout==='field'?(m.version==='unavailable'?'地物服务不可用':'缺少连通路网')+'，采用模拟步行路径':m.roads.length+' 段路 · '+g.buildings.length+' 栋简模';
-   return (sample()?'离线':'在线')+' · 高程 '+min(...g.heights)+'–'+max(...g.heights)+' m\n'+status;
+   const g=city.geo,m=g.context,status=g.layout==='field'?(m.version==='unavailable'?'地物服务不可用':'缺少连通路网')+'，采用模拟步行路径':m.roads.length+' 段路 · '+g.buildings.length+' 个建筑轮廓';
+   const sparse=g.buildings.length<10*(g.size/1000)**2;
+   const note=m.capped?' · 达到上限':sparse?' · 轮廓稀疏':'';
+   const source=m.custom?'本地建筑':sample()?'离线':'在线';
+   const counts=g.layout==='field'?status+' · '+g.buildings.length+' 个建筑轮廓':status;
+   return source+' · 高程 '+min(...g.heights)+'–'+max(...g.heights)+' m\n'+counts+note;
  }
  function prepare(){
    if(pending)return pending;
    const i=serial,p=selected.slice(),snap=sample();
-   if(snap){preview=snap;info(description(snap));draw();return Promise.resolve(snap);}
+   if(snap){preview=snap;photoControls();info(description(snap));draw();return Promise.resolve(snap);}
    const active=job=new AbortController(),ctrl=new AbortController();
    active.signal.addEventListener('abort',()=>ctrl.abort(),{once:true});
    const time=setTimeout(()=>active.abort(),30000),end=setTimeout(()=>ctrl.abort(),21000);
+   let draft={lonE6:round(p[1]*1e6),latE6:round(p[2]*1e6),size:p[3]};
+   loadPhoto(draft,true);
+   active.signal.addEventListener('abort',()=>photos.cancel(draft),{once:true});
    let gotHeight=false;info('正在读取选区高程、道路和建筑…');
    pending=(async()=>{
      const layers=features(p,ctrl.signal).catch(()=>[[],'unavailable']);
@@ -208,8 +291,10 @@ function init(commit){
      const [data,v]=await layers;
      if(active.signal.aborted||i!==serial)throw Error('已取消');
      const city=R.create(p,h,data,v);preview=city;
+     photos.share(draft,city.geo);draft=null;photoControls();
      info(description(city),city.geo.layout==='field');draw();return city;
    })().catch(()=>{
+     photos.cancel(draft);
      if(i===serial){info(gotHeight?'此选区数据无法建模，请缩小范围或移动中心。':'高程加载失败。请检查网络后重试，或选择离线样例。',true);pending=null;ctrl.abort();}
      return null;
    }).finally(()=>{clearTimeout(time);clearTimeout(end);});
@@ -217,7 +302,8 @@ function init(commit){
  }
  function choose(name,x,y,L=side){
    if(loading)return;
-   results.hidden=true;
+   results.hidden=true;raw=false;
+   if(preview&&preview.geo!==activeGeo)photos.cancel(preview.geo);
    if(!G.within(x,y)){stop();selected=null;preview=null;buttons();draw();$("geoCenter").textContent="请重新选区";$("geoCoords").textContent="";info('请输入东经 72–136°、北纬 3–55° 范围的坐标。',true);return;}
    stop();preview=null;side=L;selected=[Array.from(name).slice(0,22).join(''),round(x*1e6)/1e6,round(y*1e6)/1e6,L];
    input.value='';$('geoCenter').textContent=selected[0];$('geoCoords').textContent=x.toFixed(6)+'° E  /  '+y.toFixed(6)+'° N';
@@ -244,7 +330,11 @@ function init(commit){
    }
    const list=names.filter(p=>p[0].includes(q)||p[3].toLowerCase().startsWith(q));
    const exact=p=>p[0].split('|').includes(q)||p[3].toLowerCase()===q;
-   for(const [str,x,y] of list.sort((a,b)=>+exact(b)-+exact(a)).slice(0,7)){
+   const seen=new Set();
+   for(const [str,x,y] of list.sort((a,b)=>+exact(b)-+exact(a))){
+     const key=x.toFixed(4)+','+y.toFixed(4);
+     if(seen.has(key))continue;
+     seen.add(key);if(seen.size>7)break;
      const name=str.split('|').find(k=>k.includes(q))||str.split('|')[0];
      results.append(button(name,()=>choose(name,x,y),x.toFixed(4)+', '+y.toFixed(4)));
    }
@@ -293,7 +383,11 @@ function init(commit){
  $('geoClose').onclick=()=>dialog.close();
  $('geoCancel').onclick=()=>{stop();info('加载已取消，可重新开始。');};
  dialog.oncancel=e=>{if(!returning||loading){e.preventDefault();if(loading)$('geoCancel').click();}};
- dialog.onclose=()=>{stop();drag=null;box(false);};
+ dialog.onclose=()=>{
+   stop();drag=null;box(false);
+   if(preview&&preview.geo!==activeGeo)photos.cancel(preview.geo);
+   onPhoto(activeGeo);
+ };
  $('regionSetup').onsubmit=async e=>{
    e.preventDefault();if(!selected||loading||!!input.value.trim())return;
    const id=serial;busy(true);
@@ -303,12 +397,12 @@ function init(commit){
      info('正在计算机群部署和用户接入…');
      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
      if(id!==serial||!dialog.open)return;
-     commit(city,opts);dialog.close();
+     commit(city,opts);activeGeo=city.geo;dialog.close();
    }catch(err){info('仿真未启动 · '+err.message,true);}
    finally{if(id===serial)busy(false);}
  };
  function show(req){
-   input.value='';results.hidden=true;returning=!!req;$('geoClose').hidden=!returning;
+   raw=false;activeGeo=req?.city?.geo;input.value='';results.hidden=true;returning=!!req;$('geoClose').hidden=!returning;
    if(req){
      $('personCount').value=req.users;$('fleetCount').value=S.Dynamic.count(req);$('staticRatio').value=req.fixed_pct;
    }
